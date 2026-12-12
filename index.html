@@ -1,0 +1,1897 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taşınma Günleri</title>
+<style>
+:root{
+  --night:#221a29; --night2:#2e2337; --paper:#f6eddc; --paper2:#eadbc1; --ink:#3a2a2b; --ink2:#6e5a55;
+  --mustard:#e2b13c; --mustard2:#c9952a; --teal:#3f8f86; --rose:#d9667a;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(120% 90% at 50% 0%,#3a2c45 0%,var(--night) 60%);color:var(--ink);font:15px/1.45 "Trebuchet MS","Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);height:100%;max-width:1400px;margin:0 auto}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;color:var(--paper)}
+.lvl b{font-family:Georgia,"Times New Roman",serif;font-size:22px;font-style:italic;margin-right:8px;color:var(--mustard)}
+.lvl span{color:#d8c8b4;font-size:14px}
+.prog{flex:1;display:flex;align-items:center;gap:10px;justify-content:center;min-width:120px}
+.pbar{width:min(260px,30vw);height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+.pbar span{display:block;height:100%;width:0;background:var(--mustard);transition:width .35s ease}
+#ptext{font-size:13px;color:#d8c8b4;white-space:nowrap}
+.btns{display:flex;gap:6px}
+.btns button{font:inherit;font-size:13px;color:var(--paper);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 12px;cursor:pointer}
+.btns button:hover{background:rgba(255,255,255,.16)}
+#bMusic[aria-pressed="false"]{opacity:.5;text-decoration:line-through}
+#stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;overflow:hidden}
+#cv{image-rendering:pixelated;image-rendering:crisp-edges;border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.45),0 0 0 3px #1a131f;background:#000}
+footer{background:var(--paper);border-top:3px solid var(--paper2);padding:8px 14px 10px;min-height:98px;display:flex;flex-direction:column;gap:6px}
+#trayLabel{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--ink2)}
+#trayItems{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;align-items:stretch;min-height:66px}
+#trayItems .empty{margin:auto 0;color:var(--ink2);font-size:14px}
+.tile{flex:0 0 auto;width:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#fffaf0;border:2px solid var(--paper2);border-radius:10px;padding:6px 4px;cursor:grab;font:inherit;color:var(--ink);touch-action:none;transition:transform .12s ease,border-color .12s}
+.tile:hover{transform:translateY(-2px);border-color:var(--mustard)}
+.tile canvas{image-rendering:pixelated;max-height:44px}
+.tile span{font-size:11px;line-height:1.15;text-align:center;max-width:72px}
+body.dragging,body.dragging *{cursor:grabbing!important}
+#toast{position:absolute;top:10px;left:50%;transform:translate(-50%,-12px);opacity:0;pointer-events:none;background:var(--paper);color:var(--ink);border-radius:10px;padding:10px 16px;max-width:min(520px,90%);box-shadow:0 8px 30px rgba(0,0,0,.35);transition:opacity .25s,transform .25s;font-size:14px}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast b{display:block;font-family:Georgia,serif;font-style:italic;font-size:16px;margin-bottom:2px}
+#toast span{display:block}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--paper);font-size:12px;padding:3px 8px;border-radius:5px;opacity:0;z-index:5}
+#tip.on{opacity:1}
+kbd{font:inherit;font-size:.85em;background:rgba(58,42,43,.1);border:1px solid rgba(58,42,43,.25);border-radius:4px;padding:0 5px}
+#app.photo header,#app.photo footer{visibility:hidden}
+#bSave{display:none}
+#app.photo #bSave{display:inline-block;visibility:visible;position:fixed;right:18px;bottom:18px;background:var(--mustard);color:var(--ink);border:0}
+
+/* pencereler */
+#modal{position:fixed;inset:0;background:rgba(20,14,24,.62);display:flex;align-items:center;justify-content:center;padding:18px;z-index:10;backdrop-filter:blur(2px)}
+#modal[hidden]{display:none}
+.card{background:var(--paper);border-radius:14px;padding:26px 28px;max-width:640px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.5);animation:pop .28s ease}
+@keyframes pop{from{transform:translateY(10px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+.card.menu{max-width:860px}
+.title{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:700;font-size:clamp(38px,6vw,60px);line-height:1;margin:0 0 8px;color:var(--ink);letter-spacing:-.01em}
+.lead{margin:0 0 18px;color:var(--ink2);font-size:16px;max-width:52ch}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin:18px 0}
+.card .lvcard{font:inherit;font-weight:400;color:inherit;text-align:left;background:#fffaf0;border:0;border-radius:4px;padding:8px 8px 10px;box-shadow:0 6px 16px rgba(58,42,43,.18);cursor:pointer;transition:transform .15s}
+.card .lvcard:nth-child(odd){transform:rotate(-1.5deg)}
+.card .lvcard:nth-child(even){transform:rotate(1.2deg)}
+.card .lvcard:hover:not(:disabled),.card .lvcard:focus-visible{transform:rotate(0) translateY(-3px)}
+.lvcard .ph{aspect-ratio:16/9;background:var(--paper2);overflow:hidden}
+.lvcard .ph img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated;display:block}
+.lvcard .box{height:100%;display:flex;align-items:center;justify-content:center;color:var(--ink2);font-size:12px;background:repeating-linear-gradient(135deg,#e2cfae 0 8px,#dcc6a2 8px 16px)}
+.lvcard .cap{padding:8px 2px 0;font-size:14px}
+.lvcard .cap b{font-family:Georgia,serif;font-style:italic;font-size:18px;margin-right:4px}
+.lvcard .cap small{display:block;color:var(--ink2)}
+.lvcard.locked{opacity:.55;cursor:default}
+.stars{color:var(--mustard2);font-size:18px;letter-spacing:2px}
+.stars i{color:#d6c7ad;font-style:normal}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.settings{border-top:1px solid var(--paper2);padding-top:14px;color:var(--ink2);font-size:14px}
+.settings label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.help{color:var(--ink2);font-size:13px;margin:12px 0 0}
+button.primary,.card button,.card .btn{font:inherit;font-weight:700;border-radius:999px;padding:10px 18px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+button.primary{background:var(--mustard);border-color:var(--mustard)}
+button.primary:hover{background:var(--mustard2);border-color:var(--mustard2)}
+.card button.link{border:0;padding:4px 0;font-weight:400;text-decoration:underline;color:var(--ink2);margin-left:auto}
+.card :focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.intro{text-align:left}
+.kicker{margin:0;color:var(--ink2);font-size:13px;letter-spacing:.06em}
+.year{font-family:Georgia,serif;font-style:italic;font-size:64px;line-height:1;margin:4px 0 2px;color:var(--ink)}
+.where{margin:0 0 12px;font-weight:700}
+.story{font-family:Georgia,serif;font-size:17px;line-height:1.55;margin:10px 0}
+.story.end{color:var(--teal)}
+.hint{color:var(--ink2);font-size:13px}
+.polaroid{background:#fff;padding:10px 10px 4px;box-shadow:0 10px 26px rgba(58,42,43,.25);transform:rotate(-1.2deg);margin:0 auto 12px;max-width:560px}
+.polaroid img{width:100%;display:block;image-rendering:pixelated;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
+.polaroid p{font-family:Georgia,serif;font-style:italic;text-align:center;margin:8px 0 6px;font-size:17px}
+.done{text-align:center}
+.done .row{justify-content:center}
+.mis{text-align:left;background:#fff3df;border-radius:10px;padding:10px 14px;font-size:14px}
+.mis ul{margin:6px 0 0;padding-left:20px}
+.perfect{color:var(--teal);font-weight:700}
+@media (max-width:640px){
+  header{flex-wrap:wrap;gap:6px 10px;padding:8px 10px}
+  .prog{order:3;flex-basis:100%}
+  .lvl b{font-size:18px}
+  .card{padding:18px}
+  .year{font-size:48px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="lvl"><b id="lvYear"></b><span id="lvPlace"></span></div>
+    <div class="prog"><div class="pbar"><span id="pfill"></span></div><span id="ptext"></span></div>
+    <div class="btns">
+      <button id="bMusic" type="button" aria-pressed="true">Müzik</button>
+      <button id="bPhoto" type="button">Fotoğraf</button>
+      <button id="bMenu" type="button">Menü</button>
+      <button id="bSave" type="button">Fotoğrafı al</button>
+    </div>
+  </header>
+  <main id="stage"><canvas id="cv" width="384" height="216" aria-label="Oda"></canvas><div id="toast" role="status" aria-live="polite"></div></main>
+  <footer><div id="trayLabel"></div><div id="trayItems"></div></footer>
+</div>
+<div id="tip"></div>
+<div id="modal" hidden><div id="card" class="card" role="dialog" aria-modal="true"></div></div>
+<script>
+// ---------------------------------------------------------------- palet ve çizim yardımcıları
+const PAL = {
+  k: '#3a2a2b', x: '#1f1d24', w: '#f6f1e7', l: '#d6d9dd', g: '#9da3ab', d: '#5f6670',
+  r: '#e05a52', R: '#a83a3a', o: '#ef9a45', O: '#c2652a', y: '#f5d462', Y: '#caa22c',
+  e: '#f1e2c4', t: '#d9ab78', T: '#b07d4f', b: '#8e5b3a', B: '#5f3b25', G: '#62ad6e',
+  H: '#3f7f4f', m: '#a6dcc0', c: '#86cfe0', u: '#4e86c8', U: '#2f5b93', n: '#2d3553',
+  p: '#f3a6b8', P: '#9a72c6', s: '#f2cba8', z: '#e7d3f0', q: '#7a4a8c', a: '#c94f6d', f: '#c58b5a', F: '#8b5a33'
+};
+function col(c) { return PAL[c] || c; }
+function px(c, x, y, w, h, k) { c.fillStyle = col(k); c.fillRect(x, y, w, h); }
+function bx(c, x, y, w, h, fill, ol) {
+  px(c, x, y, w, h, ol || 'k');
+  if (w > 2 && h > 2) px(c, x + 1, y + 1, w - 2, h - 2, fill);
+}
+// köşeleri yuvarlatılmış kutu
+function rbx(c, x, y, w, h, fill, ol) {
+  px(c, x + 1, y, w - 2, h, ol || 'k'); px(c, x, y + 1, w, h - 2, ol || 'k');
+  px(c, x + 1, y + 1, w - 2, h - 2, fill);
+}
+function disc(c, cx, cy, r, k) {
+  c.fillStyle = col(k);
+  for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) {
+    if (xx * xx + yy * yy <= r * r + r * 0.6) c.fillRect(cx + xx, cy + yy, 1, 1);
+  }
+}
+function odisc(c, cx, cy, r, fill) { disc(c, cx, cy, r, 'k'); disc(c, cx, cy, r - 1, fill); }
+
+// metin satırlarından sprite
+function rows(list) {
+  const h = list.length, w = Math.max.apply(null, list.map(s => s.length));
+  return { w, h, draw(c) {
+    for (let y = 0; y < h; y++) for (let x = 0; x < list[y].length; x++) {
+      const ch = list[y][x];
+      if (ch !== '.' && ch !== ' ') px(c, x, y, 1, 1, ch);
+    }
+  } };
+}
+function fn(w, h, draw) { return { w, h, draw }; }
+
+// ---------------------------------------------------------------- eşya çizimleri
+const SPR = {
+  ayi: rows([
+    '.kk......kk.',
+    'ktpk....kTtk',
+    'kttkkkkkkttk',
+    '.kttttttttk.',
+    '.kttxttxttk.',
+    '.ktttBBtttk.',
+    '..ktteettk..',
+    '.kkkttttkkk.',
+    'ktttkttktttk',
+    'kttttrrttttk',
+    '.kttttttttk.',
+    '.kttk..kttk.',
+    '..kk....kk..'
+  ]),
+  top: rows([
+    '..kkkkkk..',
+    '.kwwxxwwk.',
+    'kwwxxxxwwk',
+    'kwwwxxwwwk',
+    'kxwwwwwwxk',
+    'kxxwwwwxxk',
+    'kwwwxxwwwk',
+    'kwwxxxxwwk',
+    '.kwwxxwwk.',
+    '..kkkkkk..'
+  ]),
+  kumbara: rows([
+    '....kkkkkk..',
+    '..kkppppppk.',
+    '.kpppppkkppk',
+    'kPpxpppppppk',
+    'kPpppppppppk',
+    '.kpppppppppk',
+    '..kpkkkkkpk.',
+    '..kk.....kk.'
+  ]),
+  kalemlik: rows([
+    '.r.y.u..',
+    '.r.y.u.G',
+    '.r.y.u.G',
+    '.R.Y.U.G',
+    'kkkkkkkk',
+    'kuuuuuuk',
+    'kuwwwwuk',
+    'kuuuuuuk',
+    'kuuuuuuk',
+    'kuuuuuuk',
+    '.kkkkkk.'
+  ]),
+  defterler: fn(14, 7, c => {
+    bx(c, 0, 0, 13, 3, 'u'); px(c, 2, 1, 4, 1, 'w');
+    bx(c, 1, 2, 13, 3, 'r');
+    bx(c, 0, 4, 14, 3, 'G'); px(c, 9, 5, 3, 1, 'w');
+  }),
+  canta: rows([
+    '...kkkkkk...',
+    '..kk....kk..',
+    '..k......k..',
+    '.kkkkkkkkkk.',
+    'kUuuuuuuuuUk',
+    'kUuuuuuuuuUk',
+    'kUkkkkkkkkUk',
+    'kUuuyyyyuuUk',
+    'kUuuuuuuuuUk',
+    'kUuuurruuuUk',
+    'kUuuuuuuuuUk',
+    'kUUUUUUUUUUk',
+    '.kkkkkkkkkk.'
+  ]),
+  gecelambasi: rows([
+    '..kkkk..',
+    '.kyyyyk.',
+    'kyywyyyk',
+    'kyyyyyyk',
+    'kkkkkkkk',
+    '...kk...',
+    '...kk...',
+    '..kwwk..',
+    '.kwppwk.',
+    '.kkkkkk.'
+  ]),
+  posterUzay: fn(18, 24, c => {
+    bx(c, 0, 0, 18, 24, 'n');
+    [[3, 3], [14, 2], [2, 12], [15, 15], [6, 19], [12, 8], [9, 4]].forEach(p => px(c, p[0], p[1], 1, 1, 'w'));
+    odisc(c, 12, 8, 4, 'o'); px(c, 10, 7, 2, 1, 'O'); px(c, 13, 10, 2, 1, 'O');
+    // roket
+    px(c, 6, 10, 3, 1, 'l'); px(c, 5, 11, 5, 6, 'l'); px(c, 6, 12, 3, 2, 'c');
+    px(c, 4, 15, 1, 3, 'r'); px(c, 10, 15, 1, 3, 'r'); px(c, 6, 17, 3, 1, 'o'); px(c, 7, 18, 1, 2, 'y');
+    px(c, 1, 21, 16, 2, 'w'); px(c, 3, 21, 5, 1, 'u'); px(c, 9, 22, 6, 1, 'u');
+  }),
+  takvim: fn(12, 14, c => {
+    bx(c, 0, 1, 12, 13, 'w'); px(c, 1, 2, 10, 3, 'r'); px(c, 3, 0, 1, 3, 'k'); px(c, 8, 0, 1, 3, 'k');
+    for (let yy = 0; yy < 3; yy++) for (let xx = 0; xx < 4; xx++) px(c, 2 + xx * 2, 7 + yy * 2, 1, 1, (xx === 2 && yy === 1) ? 'r' : 'g');
+  }),
+  nazar: rows([
+    '....k....',
+    '....k....',
+    '..kkkkk..',
+    '.kuuuuuk.',
+    'kuuwwwuuk',
+    'kuwcccwuk',
+    'kuwcncwuk',
+    'kuwcccwuk',
+    'kuuwwwuuk',
+    '.kuuuuuk.',
+    '..kkkkk..',
+    '....k....',
+    '...kyk...'
+  ]),
+  dunya: fn(10, 13, c => {
+    odisc(c, 5, 5, 5, 'c');
+    px(c, 2, 2, 3, 2, 'G'); px(c, 3, 4, 2, 2, 'G'); px(c, 6, 5, 3, 2, 'G'); px(c, 6, 7, 2, 1, 'H'); px(c, 5, 1, 2, 1, 'G');
+    px(c, 4, 10, 2, 1, 'B'); bx(c, 2, 11, 6, 2, 'b');
+  }),
+  robot: fn(10, 13, c => {
+    px(c, 4, 0, 2, 1, 'r'); px(c, 5, 1, 1, 1, 'k');
+    bx(c, 2, 2, 7, 5, 'l'); px(c, 4, 4, 1, 1, 'y'); px(c, 6, 4, 1, 1, 'y');
+    bx(c, 1, 7, 9, 5, 'g'); px(c, 3, 9, 4, 1, 'r');
+    px(c, 0, 8, 1, 3, 'd'); px(c, 9, 8, 1, 3, 'd');
+    px(c, 2, 12, 2, 1, 'k'); px(c, 7, 12, 2, 1, 'k');
+  }),
+  cizgiroman: fn(12, 6, c => {
+    bx(c, 0, 0, 12, 2, 'y'); bx(c, 1, 1, 11, 2, 'r'); bx(c, 0, 2, 12, 2, 'c'); bx(c, 1, 3, 11, 3, 'P');
+    px(c, 3, 4, 3, 1, 'y');
+  }),
+  saksi: fn(10, 13, c => {
+    disc(c, 5, 3, 3, 'k'); disc(c, 5, 3, 2, 'r'); px(c, 5, 3, 1, 1, 'y');
+    px(c, 5, 6, 1, 3, 'H'); px(c, 2, 6, 3, 2, 'G'); px(c, 6, 5, 3, 2, 'G'); px(c, 1, 6, 1, 1, 'k');
+    bx(c, 1, 8, 8, 5, 'O'); px(c, 1, 8, 8, 1, 'k'); px(c, 2, 9, 6, 1, 'o');
+  }),
+  laptop: fn(18, 10, c => {
+    bx(c, 2, 0, 14, 8, 'd'); px(c, 3, 1, 12, 6, 'c'); px(c, 4, 2, 6, 1, 'w'); px(c, 4, 4, 9, 1, 'u');
+    bx(c, 0, 7, 18, 3, 'l'); px(c, 7, 8, 4, 1, 'g');
+  }),
+  kitaplar: fn(16, 12, c => {
+    const cs = ['r', 'u', 'G', 'y', 'P', 'o', 'c', 'B'];
+    let x = 0; const hs = [12, 10, 11, 12, 9, 11, 12];
+    for (let i = 0; i < 7; i++) {
+      const w = i === 3 ? 3 : 2;
+      bx(c, x, 12 - hs[i], w + 1, hs[i], cs[i % cs.length]);
+      px(c, x + 1, 12 - hs[i] + 2, w - 1, 1, 'w');
+      x += w;
+    }
+  }),
+  kitapYigin: fn(14, 9, c => {
+    bx(c, 1, 0, 12, 3, 'u'); bx(c, 0, 2, 14, 3, 'R'); bx(c, 1, 4, 13, 3, 'G'); bx(c, 0, 6, 13, 3, 'y');
+    px(c, 3, 1, 5, 1, 'w'); px(c, 2, 7, 4, 1, 'Y');
+  }),
+  kettle: fn(11, 11, c => {
+    px(c, 4, 0, 3, 1, 'k');
+    rbx(c, 1, 1, 8, 8, 'l'); px(c, 2, 2, 2, 5, 'w');
+    px(c, 9, 2, 2, 1, 'k'); px(c, 10, 2, 1, 5, 'k'); px(c, 9, 6, 1, 1, 'k');
+    px(c, 0, 3, 1, 2, 'k');
+    bx(c, 0, 8, 10, 3, 'd'); px(c, 7, 9, 1, 1, 'r');
+  }),
+  caybardak: rows([
+    '.kk...kk.',
+    '.kRRRRRk.',
+    '..kRRRk..',
+    '...kRk...',
+    '..kRRRk..',
+    '.kRRRRRk.',
+    '.kkkkkkk.',
+    'kgggggggk',
+    '.kkkkkkk.'
+  ]),
+  corba: fn(8, 9, c => {
+    px(c, 0, 0, 8, 2, 'k'); px(c, 1, 0, 6, 1, 'l');
+    bx(c, 0, 1, 8, 8, 'w'); px(c, 1, 3, 6, 3, 'r'); px(c, 2, 4, 4, 1, 'y');
+  }),
+  aileFoto: fn(10, 10, c => {
+    bx(c, 0, 0, 10, 9, 'B'); px(c, 1, 1, 8, 7, 'c'); px(c, 1, 5, 8, 3, 'G');
+    px(c, 2, 3, 2, 3, 's'); px(c, 2, 5, 2, 2, 'r'); px(c, 5, 2, 2, 3, 's'); px(c, 5, 5, 2, 2, 'u'); px(c, 7, 4, 1, 2, 's');
+    px(c, 4, 9, 2, 1, 'k');
+  }),
+  ciftFoto: fn(10, 10, c => {
+    bx(c, 0, 0, 10, 9, 'w'); px(c, 1, 1, 8, 7, 'o'); px(c, 1, 6, 8, 2, 'u');
+    px(c, 3, 3, 1, 3, 's'); px(c, 3, 2, 1, 1, 'B'); px(c, 6, 3, 1, 3, 's'); px(c, 6, 2, 1, 1, 'x'); px(c, 4, 4, 2, 1, 'r');
+    px(c, 4, 9, 2, 1, 'k');
+  }),
+  masaLambasi: rows([
+    '..kkkkk...',
+    '.kgggggk..',
+    'kgggggggk.',
+    'kkkkkkkkk.',
+    '....kyk...',
+    '.....k....',
+    '....k.....',
+    '...k......',
+    '...k......',
+    '...k......',
+    '..kkkk....',
+    '.kddddk...',
+    '.kkkkkk...'
+  ]),
+  kulaklik: rows([
+    '..kkkkkk..',
+    '.kddddddk.',
+    'kdk....kdk',
+    'kk......kk',
+    'kk......kk',
+    'krk....krk',
+    'krk....krk',
+    '.k......k.'
+  ]),
+  notlar: fn(14, 10, c => {
+    bx(c, 0, 0, 7, 7, 'y'); px(c, 1, 2, 4, 1, 'Y'); px(c, 1, 4, 3, 1, 'Y'); px(c, 3, 0, 1, 1, 'r');
+    bx(c, 6, 3, 8, 7, 'p'); px(c, 7, 5, 5, 1, 'a'); px(c, 7, 7, 4, 1, 'a'); px(c, 10, 3, 1, 1, 'u');
+  }),
+  bilet: fn(13, 6, c => {
+    bx(c, 0, 0, 13, 6, 'm'); px(c, 9, 1, 1, 1, 'k'); px(c, 9, 3, 1, 1, 'k');
+    px(c, 2, 2, 5, 1, 'H'); px(c, 2, 4, 3, 1, 'H'); px(c, 11, 2, 1, 2, 'r'); px(c, 6, 0, 1, 1, 'r');
+  }),
+  posterGrup: fn(16, 22, c => {
+    bx(c, 0, 0, 16, 22, 'x');
+    odisc(c, 8, 9, 5, 'r'); disc(c, 8, 9, 2, 'x'); px(c, 8, 9, 1, 1, 'y');
+    px(c, 2, 16, 12, 1, 'w'); px(c, 3, 18, 10, 1, 'g'); px(c, 5, 20, 6, 1, 'r'); px(c, 7, 0, 2, 1, 'g');
+  }),
+  pothos: fn(10, 14, c => {
+    px(c, 4, 1, 2, 2, 'G'); px(c, 2, 3, 2, 2, 'G'); px(c, 6, 2, 3, 2, 'H'); px(c, 1, 5, 2, 2, 'H'); px(c, 7, 4, 2, 2, 'G');
+    px(c, 4, 3, 1, 4, 'H'); px(c, 1, 7, 1, 4, 'G'); px(c, 8, 6, 1, 3, 'G');
+    bx(c, 2, 7, 6, 7, 'c'); px(c, 3, 8, 4, 1, 'w'); px(c, 3, 11, 4, 2, 'm');
+  }),
+  ayakkabi: rows([
+    '...kkkk.....',
+    '..kwwwwk....',
+    '..kwrwwwkkk.',
+    '.kwwwwwwwwwk',
+    'kwwwrrwwwwwk',
+    'kkkkkkkkkkkk',
+    '.gggggggggg.'
+  ]),
+  sepet: fn(16, 14, c => {
+    px(c, 3, 0, 4, 3, 'u'); px(c, 7, 1, 5, 2, 'r'); px(c, 11, 0, 3, 3, 'w');
+    bx(c, 0, 2, 16, 12, 'T');
+    for (let yy = 4; yy < 13; yy += 3) px(c, 1, yy, 14, 1, 'b');
+    for (let xx = 3; xx < 15; xx += 4) px(c, xx, 3, 1, 10, 'b');
+  }),
+  caydanlik: fn(12, 17, c => {
+    px(c, 5, 0, 2, 1, 'k');
+    rbx(c, 3, 1, 6, 5, 'l'); px(c, 4, 2, 1, 3, 'w'); px(c, 9, 2, 2, 1, 'k'); px(c, 10, 3, 1, 1, 'k');
+    px(c, 4, 6, 4, 1, 'k');
+    rbx(c, 1, 7, 10, 9, 'l'); px(c, 2, 8, 2, 6, 'w'); px(c, 0, 9, 1, 3, 'k'); px(c, 11, 9, 1, 4, 'k');
+    px(c, 1, 16, 10, 1, 'd');
+  }),
+  cezve: fn(12, 8, c => {
+    px(c, 0, 1, 2, 1, 'k');
+    bx(c, 1, 1, 6, 7, 'O'); px(c, 2, 2, 4, 1, 'o'); px(c, 2, 4, 1, 2, 'o');
+    px(c, 7, 3, 5, 1, 'B'); px(c, 7, 4, 5, 1, 'k');
+  }),
+  tabaklar: fn(16, 6, c => {
+    for (let i = 0; i < 3; i++) { bx(c, 0, i * 2, 16, 2, 'w'); px(c, 2, i * 2 + 1, 12, 1, i === 1 ? 'c' : 'w'); }
+    px(c, 0, 5, 16, 1, 'k');
+  }),
+  kupalar: fn(15, 8, c => {
+    bx(c, 0, 1, 6, 7, 'r'); px(c, 6, 3, 1, 1, 'k'); px(c, 7, 3, 1, 3, 'k'); px(c, 6, 5, 1, 1, 'k'); px(c, 1, 3, 4, 1, 'w');
+    bx(c, 8, 1, 6, 7, 'y'); px(c, 14, 3, 1, 3, 'k'); px(c, 9, 4, 1, 1, 'r'); px(c, 11, 4, 1, 1, 'r');
+  }),
+  mamaKabi: fn(12, 5, c => {
+    px(c, 3, 0, 6, 1, 'B'); px(c, 2, 1, 8, 1, 'b');
+    bx(c, 0, 1, 12, 4, 'u'); px(c, 3, 2, 1, 1, 'w'); px(c, 5, 3, 1, 1, 'w'); px(c, 7, 2, 1, 1, 'w');
+  }),
+  monstera: fn(24, 34, c => {
+    px(c, 11, 14, 1, 10, 'H'); px(c, 7, 12, 1, 12, 'H'); px(c, 15, 10, 1, 14, 'H');
+    odisc(c, 7, 9, 6, 'G'); odisc(c, 16, 7, 6, 'G'); odisc(c, 11, 15, 5, 'G'); odisc(c, 18, 16, 4, 'H');
+    px(c, 4, 8, 2, 1, 'H'); px(c, 8, 10, 3, 1, 'H'); px(c, 14, 5, 3, 1, 'H'); px(c, 17, 8, 2, 1, 'H'); px(c, 10, 16, 3, 1, 'H');
+    px(c, 3, 10, 1, 1, 'k'); px(c, 20, 6, 1, 1, 'k');
+    bx(c, 5, 23, 14, 11, 'w'); px(c, 5, 23, 14, 1, 'k'); px(c, 6, 25, 12, 1, 'e'); px(c, 6, 31, 12, 2, 'l');
+  }),
+  plakcalar: fn(20, 9, c => {
+    bx(c, 0, 3, 20, 6, 'b'); px(c, 1, 7, 18, 1, 'B');
+    px(c, 2, 2, 12, 2, 'k'); px(c, 3, 2, 10, 1, 'x'); px(c, 7, 2, 2, 1, 'r');
+    px(c, 16, 0, 1, 4, 'g'); px(c, 13, 1, 4, 1, 'g'); px(c, 16, 5, 2, 1, 'y');
+  }),
+  plaklar: fn(13, 13, c => {
+    bx(c, 0, 1, 12, 12, 'u'); disc(c, 6, 7, 3, 'y'); px(c, 6, 7, 1, 1, 'k');
+    bx(c, 1, 0, 12, 12, 'r'); odisc(c, 7, 6, 4, 'x'); px(c, 7, 6, 1, 1, 'w'); px(c, 2, 2, 3, 1, 'w');
+  }),
+  konsol: fn(16, 6, c => {
+    bx(c, 0, 0, 12, 6, 'x'); px(c, 1, 1, 10, 1, 'd'); px(c, 2, 3, 2, 1, 'c');
+    bx(c, 12, 2, 4, 4, 'd'); px(c, 13, 3, 1, 1, 'r');
+  }),
+  yastik: fn(12, 9, c => {
+    rbx(c, 0, 0, 12, 9, 'o'); px(c, 2, 2, 8, 1, 'y'); px(c, 2, 4, 8, 1, 'R'); px(c, 2, 6, 8, 1, 'y');
+  }),
+  yastik2: fn(12, 9, c => {
+    rbx(c, 0, 0, 12, 9, 'm'); disc(c, 6, 4, 2, 'w'); px(c, 3, 2, 1, 1, 'H'); px(c, 8, 6, 1, 1, 'H');
+  }),
+  battaniye: fn(18, 7, c => {
+    bx(c, 0, 0, 18, 4, 'P'); bx(c, 0, 3, 18, 4, 'z'); px(c, 2, 1, 14, 1, 'q'); px(c, 2, 5, 14, 1, 'P');
+    px(c, 0, 6, 1, 1, 'z'); px(c, 3, 6, 1, 1, 'z');
+  }),
+  hali: fn(64, 10, c => {
+    bx(c, 0, 0, 64, 10, 'r');
+    px(c, 2, 2, 60, 6, 'R');
+    for (let i = 0; i < 7; i++) {
+      const cx = 6 + i * 9;
+      px(c, cx, 3, 3, 4, i % 2 ? 'y' : 'n'); px(c, cx - 1, 4, 5, 2, i % 2 ? 'y' : 'n'); px(c, cx + 1, 4, 1, 2, 'w');
+    }
+    for (let x = 1; x < 64; x += 3) { px(c, x, 0, 1, 1, 'e'); px(c, x, 9, 1, 1, 'e'); }
+  }),
+  tablo: fn(20, 15, c => {
+    bx(c, 0, 0, 20, 15, 'Y'); px(c, 2, 2, 16, 11, 'o'); px(c, 2, 2, 16, 4, 'y');
+    px(c, 2, 10, 16, 3, 'U');
+    px(c, 9, 4, 2, 1, 'k'); px(c, 8, 5, 4, 1, 'k'); px(c, 8, 6, 4, 4, 'B'); px(c, 9, 7, 2, 1, 'y');
+    px(c, 3, 8, 5, 2, 'B'); px(c, 13, 8, 4, 2, 'B'); px(c, 4, 7, 1, 1, 'B'); px(c, 15, 7, 1, 1, 'B');
+  }),
+  ayakliLamba: fn(14, 46, c => {
+    px(c, 2, 0, 10, 1, 'k'); px(c, 1, 1, 12, 9, 'k'); px(c, 2, 1, 10, 8, 'e'); px(c, 3, 2, 2, 6, 'w');
+    px(c, 0, 9, 14, 1, 'k');
+    px(c, 6, 10, 2, 32, 'B');
+    px(c, 2, 42, 10, 1, 'k'); bx(c, 1, 43, 12, 3, 'B');
+  }),
+  tavla: fn(16, 9, c => {
+    bx(c, 0, 0, 16, 9, 'b'); px(c, 1, 1, 14, 1, 'T'); px(c, 7, 1, 2, 7, 'B');
+    px(c, 2, 3, 4, 4, 'T'); px(c, 10, 3, 4, 4, 'T'); px(c, 3, 4, 2, 2, 'B'); px(c, 11, 4, 2, 2, 'B'); px(c, 7, 4, 2, 1, 'y');
+  }),
+  mobil: fn(18, 16, c => {
+    px(c, 8, 0, 2, 2, 'k'); px(c, 1, 2, 16, 1, 'B');
+    px(c, 2, 3, 1, 4, 'k'); px(c, 8, 3, 1, 7, 'k'); px(c, 15, 3, 1, 3, 'k');
+    odisc(c, 2, 9, 2, 'y'); px(c, 7, 10, 3, 3, 'k'); px(c, 7, 11, 3, 1, 'c'); disc(c, 15, 8, 2, 'p'); px(c, 15, 11, 1, 1, 'k');
+    px(c, 6, 13, 1, 1, 'c'); px(c, 10, 13, 1, 1, 'c'); px(c, 8, 14, 1, 2, 'w');
+  }),
+  biberon: rows([
+    '..kk..',
+    '..kk..',
+    '.kppk.',
+    'kkkkkk',
+    'kwwwwk',
+    'kwcwwk',
+    'kwwwwk',
+    'kwcwwk',
+    'kwwwwk',
+    '.kkkk.'
+  ]),
+  bebekKitap: fn(12, 9, c => {
+    bx(c, 0, 0, 12, 9, 'y'); px(c, 1, 1, 1, 7, 'o'); odisc(c, 7, 4, 2, 'G'); px(c, 6, 2, 1, 1, 'r');
+    bx(c, 1, 6, 11, 3, 'c');
+  }),
+  cayTepsisi: fn(20, 9, c => {
+    const g = (x) => { px(c, x, 0, 4, 1, 'k'); px(c, x, 1, 4, 2, 'R'); px(c, x + 1, 3, 2, 1, 'R'); px(c, x, 4, 4, 1, 'R'); px(c, x - 1, 1, 1, 4, 'k'); px(c, x + 4, 1, 1, 4, 'k'); };
+    g(3); g(12);
+    px(c, 7, 2, 3, 2, 'w'); px(c, 7, 4, 3, 1, 'g');
+    px(c, 0, 5, 20, 1, 'k'); px(c, 1, 6, 18, 2, 'Y'); px(c, 0, 8, 20, 1, 'k');
+  }),
+  dugunFoto: fn(18, 16, c => {
+    bx(c, 0, 0, 18, 16, 'w'); px(c, 1, 1, 16, 14, 'Y'); px(c, 2, 2, 14, 12, 'c'); px(c, 2, 10, 14, 4, 'G');
+    px(c, 6, 4, 2, 2, 's'); px(c, 5, 6, 4, 6, 'w'); px(c, 6, 3, 2, 1, 'B');
+    px(c, 10, 4, 2, 2, 's'); px(c, 10, 6, 3, 6, 'n'); px(c, 10, 3, 2, 1, 'x'); px(c, 9, 8, 1, 1, 'r');
+  }),
+  kediYatagi: fn(20, 8, c => {
+    rbx(c, 0, 1, 20, 7, 'P'); px(c, 3, 2, 14, 3, 'z'); px(c, 3, 5, 14, 1, 'q');
+  })
+};
+
+// ---------------------------------------------------------------- kedi (Simit)
+function drawCat(c, x, y, dir, pose, frame) {
+  // (x,y): alt orta nokta
+  c.save();
+  c.translate(Math.round(x), Math.round(y));
+  if (dir < 0) c.scale(-1, 1);
+  const O = 'o', D = 'O', K = 'k';
+  if (pose === 'sleep') {
+    rbx(c, -8, -6, 15, 6, O); px(c, -6, -5, 2, 1, D); px(c, -2, -5, 2, 1, D); px(c, 2, -5, 2, 1, D);
+    rbx(c, 4, -8, 6, 6, O); px(c, 5, -9, 1, 1, K); px(c, 8, -9, 1, 1, K); px(c, 6, -5, 3, 1, K);
+    px(c, -9, -2, 6, 1, K); px(c, -8, -3, 5, 1, D);
+  } else if (pose === 'sit') {
+    rbx(c, -5, -10, 9, 10, O); px(c, -3, -8, 5, 1, D); px(c, -3, -5, 5, 1, D);
+    rbx(c, 1, -15, 7, 6, O); px(c, 1, -16, 1, 2, K); px(c, 6, -16, 1, 2, K); px(c, 2, -16, 1, 1, O); px(c, 5, -16, 1, 1, O);
+    px(c, 3, -13, 1, 1, K); px(c, 5, -13, 1, 1, K); px(c, 4, -11, 1, 1, 'p');
+    px(c, -7, -3, 3, 1, K); px(c, -8, -6, 1, 3, K); px(c, -7, -4, 2, 1, O);
+    px(c, 1, -1, 2, 1, 'w'); px(c, -2, -1, 2, 1, 'w');
+  } else { // walk
+    rbx(c, -7, -9, 13, 6, O); px(c, -5, -8, 2, 1, D); px(c, -1, -8, 2, 1, D);
+    rbx(c, 4, -13, 7, 6, O); px(c, 4, -14, 1, 2, K); px(c, 9, -14, 1, 2, K); px(c, 6, -11, 1, 1, K); px(c, 8, -11, 1, 1, K);
+    px(c, 10, -9, 1, 1, 'p');
+    px(c, -9, -12, 1, 4, K); px(c, -8, -9, 1, 1, K); px(c, -10, -13, 1, 2, K);
+    const a = frame % 2 === 0;
+    px(c, a ? -6 : -5, -4, 2, 4, K); px(c, a ? -2 : -3, -4, 2, 4, K); px(c, a ? 2 : 1, -4, 2, 4, K); px(c, a ? 4 : 5, -4, 2, 4, K);
+    px(c, a ? -5 : -4, -3, 1, 2, O); px(c, a ? 3 : 2, -3, 1, 2, O);
+  }
+  c.restore();
+}
+
+// ---------------------------------------------------------------- kutu
+function drawBox(c, x, y, w, h, label, open) {
+  // (x,y) sol alt
+  const top = y - h;
+  bx(c, x, top, w, h, 't');
+  px(c, x + 1, top + 1, w - 2, 2, 'T');
+  px(c, x + Math.floor(w / 2) - 1, top, 2, h, 'T');
+  px(c, x + 1, top + Math.floor(h / 2), w - 2, 1, 'T');
+  px(c, x + 3, y - 6, Math.min(w - 6, 14), 4, 'e'); px(c, x + 4, y - 5, Math.min(w - 8, 10), 1, 'g'); px(c, x + 4, y - 3, Math.min(w - 10, 7), 1, 'g');
+  if (open) {
+    px(c, x - 3, top - 4, Math.floor(w / 2) + 2, 4, 'k'); px(c, x - 2, top - 3, Math.floor(w / 2), 2, 't');
+    px(c, x + Math.floor(w / 2) + 1, top - 4, Math.floor(w / 2) + 2, 4, 'k'); px(c, x + Math.floor(w / 2) + 2, top - 3, Math.floor(w / 2), 2, 't');
+  }
+}
+
+// ---------------------------------------------------------------- sahne ölçüleri
+const W = 384, H = 216;
+const FY = 150;        // duvarın bittiği çizgi
+const BY = 158;        // mobilyaların zemine bastığı çizgi
+const FLOOR_MIN = 162, FLOOR_MAX = 211;
+const WALL = { x: 4, y: 6, w: 376, h: FY - 8 };
+
+let SURF_ID = 0;
+function surf(type, x1, x2, y, maxH) { return { id: ++SURF_ID, type, x1, x2, y, maxH: maxH || 40 }; }
+
+// Her mobilya: { rect, surfaces[], block (duvara asılanları engeller mi), draw(c, ctx), drawFront?, light? }
+const FURN = {
+  window(o) {
+    const { x, y, w, h } = o;
+    return {
+      rect: { x: x - 4, y: y - 4, w: w + 8, h: h + 9 }, block: true,
+      surfaces: [surf('sill', x - 3, x + w + 3, y + h + 3, 22)],
+      window: { x, y, w, h },
+      draw(c, L) {
+        // gökyüzü
+        const t = L.time;
+        const sky = t === 'night' ? ['#1b2346', '#2b3563'] : t === 'evening' ? ['#f2a65a', '#9a6fb0'] : ['#9fd3ea', '#d9f0f7'];
+        for (let i = 0; i < h; i++) { c.fillStyle = mix(sky[0], sky[1], i / h); c.fillRect(x, y + i, w, 1); }
+        if (t === 'night') {
+          const st = [[0.15, 0.2], [0.4, 0.12], [0.7, 0.3], [0.85, 0.15], [0.3, 0.45], [0.6, 0.6], [0.2, 0.7]];
+          st.forEach(s => px(c, x + Math.floor(s[0] * w), y + Math.floor(s[1] * h), 1, 1, '#fff7d6'));
+          disc(c, x + Math.floor(w * 0.72), y + 10, 5, '#fff3c4'); disc(c, x + Math.floor(w * 0.72) + 2, y + 8, 4, sky[0]);
+        } else if (t === 'evening') {
+          disc(c, x + Math.floor(w * 0.3), y + h - 8, 7, '#ffd27a');
+          px(c, x, y + h - 6, w, 6, '#7a5a8a');
+        } else {
+          px(c, x + 6, y + 10, 12, 3, 'w'); px(c, x + 9, y + 8, 7, 2, 'w'); px(c, x + w - 20, y + 20, 10, 2, 'w');
+          if (L.view === 'city') { for (let i = 0; i < w; i += 7) px(c, x + i, y + h - 6 - (i * 13 % 9), 6, 6 + (i * 13 % 9), '#a9bfcc'); }
+          else { px(c, x, y + h - 7, w, 7, '#8fc48a'); disc(c, x + 10, y + h - 8, 6, '#6aa86a'); disc(c, x + w - 12, y + h - 9, 7, '#5f9e62'); }
+        }
+        // çerçeve
+        px(c, x - 3, y - 3, w + 6, 3, 'k'); px(c, x - 3, y + h, w + 6, 3, 'k'); px(c, x - 3, y, 3, h, 'k'); px(c, x + w, y, 3, h, 'k');
+        px(c, x - 2, y - 2, w + 4, 1, 'w'); px(c, x + Math.floor(w / 2) - 1, y, 2, h, 'k'); px(c, x, y + Math.floor(h / 2), w, 1, 'k');
+        // perdeler
+        const cur = L.curtain || 'r';
+        for (const side of [0, 1]) {
+          const cx = side ? x + w - 6 : x - 6;
+          px(c, cx, y - 6, 12, h + 10, 'k'); px(c, cx + 1, y - 5, 10, h + 8, cur);
+          for (let i = 2; i < 10; i += 3) px(c, cx + i, y - 5, 1, h + 8, shade(col(cur), -0.15));
+        }
+        px(c, x - 10, y - 8, w + 20, 2, 'B');
+        // pervaz
+        bx(c, x - 5, y + h + 3, w + 10, 4, 'w'); px(c, x - 4, y + h + 6, w + 8, 1, 'l');
+      }
+    };
+  },
+  bed(o) {
+    const { x, w } = o, top = BY - 26;
+    return {
+      rect: { x, y: BY - 44, w, h: 44 }, block: true,
+      surfaces: [surf('bed', x + 24, x + w - 3, top, 30)],
+      draw(c, L) {
+        bx(c, x, BY - 44, 7, 44, 'b'); px(c, x + 1, BY - 43, 5, 2, 'T');
+        bx(c, x + w - 5, BY - 30, 5, 30, 'b');
+        bx(c, x + 5, BY - 20, w - 8, 14, 'b'); px(c, x + 6, BY - 19, w - 10, 1, 'T');
+        px(c, x + 7, BY - 6, 3, 6, 'k'); px(c, x + w - 9, BY - 6, 3, 6, 'k');
+        // yatak ve yorgan
+        bx(c, x + 6, top, w - 10, 8, 'w');
+        bx(c, x + 22, top + 2, w - 26, 9, o.blanket || 'u');
+        for (let i = x + 26; i < x + w - 6; i += 6) px(c, i, top + 4, 2, 1, shade(col(o.blanket || 'u'), 0.25));
+        // yastık
+        rbx(c, x + 8, top - 5, 14, 7, 'w'); px(c, x + 10, top - 3, 9, 1, 'l');
+      }
+    };
+  },
+  nightstand(o) {
+    const { x } = o, w = 20, top = BY - 24;
+    return {
+      rect: { x, y: top, w, h: 24 }, block: true,
+      surfaces: [surf('nightstand', x + 1, x + w - 1, top, 30)],
+      draw(c) {
+        bx(c, x, top, w, 21, 'f'); px(c, x, top, w, 2, 'k'); px(c, x + 1, top + 1, w - 2, 1, 'T');
+        px(c, x + 2, top + 4, w - 4, 7, 'k'); px(c, x + 3, top + 5, w - 6, 5, 'T'); px(c, x + 9, top + 7, 2, 1, 'k');
+        px(c, x + 2, top + 13, w - 4, 6, 'k'); px(c, x + 3, top + 14, w - 6, 4, 'T'); px(c, x + 9, top + 15, 2, 1, 'k');
+        px(c, x + 2, BY - 3, 2, 3, 'k'); px(c, x + w - 4, BY - 3, 2, 3, 'k');
+      }
+    };
+  },
+  desk(o) {
+    const { x, w } = o, top = BY - 32;
+    return {
+      rect: { x, y: top, w, h: 32 }, block: true,
+      surfaces: [surf('desk', x + 1, x + w - 1, top, 40)],
+      draw(c, L) {
+        const wood = o.wood || 'f';
+        px(c, x, top, w, 4, 'k'); px(c, x + 1, top + 1, w - 2, 2, wood);
+        bx(c, x + 2, top + 3, 4, 29, wood); bx(c, x + w - 20, top + 3, 18, 29, wood);
+        px(c, x + w - 18, top + 9, 14, 1, 'k'); px(c, x + w - 18, top + 18, 14, 1, 'k'); px(c, x + w - 12, top + 6, 3, 1, 'k'); px(c, x + w - 12, top + 13, 3, 1, 'k'); px(c, x + w - 12, top + 22, 3, 1, 'k');
+        // sandalye (masanın altına itilmiş)
+        px(c, x + 14, top + 8, 14, 2, 'k'); px(c, x + 15, top + 9, 12, 1, 'd');
+        px(c, x + 14, top + 16, 16, 3, 'k'); px(c, x + 15, top + 17, 14, 1, o.chair || 'r');
+        px(c, x + 16, top + 19, 2, 13, 'k'); px(c, x + 27, top + 19, 2, 13, 'k');
+      }
+    };
+  },
+  shelf(o) {
+    const { x, y, w } = o, type = o.type || 'shelf';
+    return {
+      rect: { x, y, w, h: 4 }, block: true,
+      surfaces: [surf(type, x + 1, x + w - 1, y, o.maxH || 30)],
+      draw(c) {
+        px(c, x, y, w, 3, 'k'); px(c, x + 1, y + 1, w - 2, 1, o.wood || 'f');
+        px(c, x + 3, y + 3, 2, 4, 'k'); px(c, x + w - 5, y + 3, 2, 4, 'k'); px(c, x + 3, y + 3, 4, 1, 'k'); px(c, x + w - 7, y + 3, 4, 1, 'k');
+      }
+    };
+  },
+  bookcase(o) {
+    const { x, w } = o, h = o.h || 90, top = BY - h, n = o.rows || 3;
+    const step = Math.floor((h - 6) / n), surfaces = [], ys = [];
+    for (let i = 0; i < n; i++) { const yy = BY - 4 - i * step; ys.push(yy); surfaces.push(surf('shelf', x + 3, x + w - 3, yy, step - 3)); }
+    surfaces.push(surf('shelf', x + 1, x + w - 1, top, 30));
+    return {
+      rect: { x, y: top, w, h }, block: true, surfaces,
+      draw(c) {
+        const wood = o.wood || 'b';
+        bx(c, x, top, w, h, wood); px(c, x + 3, top + 3, w - 6, h - 6, 'B');
+        ys.forEach(yy => { px(c, x + 2, yy, w - 4, 3, 'k'); px(c, x + 3, yy + 1, w - 6, 1, wood); });
+        px(c, x + 1, top + 1, w - 2, 1, 'T');
+      }
+    };
+  },
+  wardrobe(o) {
+    const { x, w } = o, h = o.h || 96, top = BY - h;
+    return {
+      rect: { x, y: top, w, h }, block: true,
+      surfaces: [surf('shelf', x + 1, x + w - 1, top, 28)],
+      draw(c) {
+        bx(c, x, top, w, h - 3, o.wood || 'e'); px(c, x, top, w, 3, 'k');
+        px(c, x + Math.floor(w / 2), top + 3, 1, h - 7, 'k');
+        px(c, x + Math.floor(w / 2) - 3, top + h / 2, 1, 6, 'k'); px(c, x + Math.floor(w / 2) + 3, top + h / 2, 1, 6, 'k');
+        px(c, x + 3, top + 6, w - 6, 1, 'l');
+        px(c, x + 2, BY - 3, 3, 3, 'k'); px(c, x + w - 5, BY - 3, 3, 3, 'k');
+      }
+    };
+  },
+  board(o) {
+    const { x, y, w, h } = o;
+    return {
+      rect: { x, y, w, h }, block: false, zone: { type: 'board', x: x + 2, y: y + 2, w: w - 4, h: h - 4 },
+      surfaces: [],
+      draw(c) {
+        bx(c, x, y, w, h, 'b'); px(c, x + 2, y + 2, w - 4, h - 4, 't');
+        for (let i = 0; i < w * h / 20; i++) px(c, x + 2 + (i * 37) % (w - 4), y + 2 + (i * 53) % (h - 4), 1, 1, 'T');
+      }
+    };
+  },
+  fridge(o) {
+    const { x, w } = o, h = o.h || 36, top = BY - h;
+    return {
+      rect: { x, y: top, w, h }, block: true,
+      surfaces: [surf('fridge', x + 1, x + w - 1, top, 30)],
+      draw(c) {
+        rbx(c, x, top, w, h - 2, 'w'); px(c, x + 1, top + 12, w - 2, 1, 'k'); px(c, x + w - 5, top + 4, 1, 5, 'g'); px(c, x + w - 5, top + 16, 1, 8, 'g');
+        px(c, x + 3, top + 2, 4, 1, 'l'); px(c, x + 3, top + 19, 5, 4, 'y'); px(c, x + 4, top + 20, 3, 1, 'r');
+        px(c, x + 2, BY - 2, 3, 2, 'k'); px(c, x + w - 5, BY - 2, 3, 2, 'k');
+      }
+    };
+  },
+  counter(o) {
+    const { x, w } = o, top = BY - 34;
+    return {
+      rect: { x, y: top, w, h: 34 }, block: true,
+      surfaces: [surf('counter', x + 1, x + w - 1, top, 40)],
+      draw(c) {
+        px(c, x - 1, top, w + 2, 4, 'k'); px(c, x, top + 1, w, 2, 'l');
+        bx(c, x + 1, top + 3, w - 2, 31, 'w');
+        const n = Math.floor((w - 2) / 22);
+        for (let i = 0; i < n; i++) {
+          const dx = x + 2 + i * 22;
+          px(c, dx + 1, top + 6, 19, 24, 'k'); px(c, dx + 2, top + 7, 17, 22, o.door || 'm');
+          px(c, dx + (i % 2 ? 4 : 15), top + 12, 1, 6, 'k');
+        }
+        px(c, x + 1, BY - 3, w - 2, 3, 'k');
+        // ocak / lavabo
+        px(c, x + w - 30, top - 1, 20, 1, 'd'); px(c, x + 8, top - 2, 2, 2, 'g'); px(c, x + 9, top - 6, 1, 4, 'g'); px(c, x + 9, top - 6, 5, 1, 'g');
+      }
+    };
+  },
+  tiles(o) {
+    const { x, y, w, h } = o;
+    return {
+      rect: { x, y, w, h }, block: false, wallBlock: true, surfaces: [],
+      draw(c) {
+        px(c, x, y, w, h, 'w');
+        for (let yy = y; yy < y + h; yy += 5) px(c, x, yy, w, 1, 'l');
+        for (let yy = y, r = 0; yy < y + h; yy += 5, r++) for (let xx = x + (r % 2 ? 5 : 0); xx < x + w; xx += 10) px(c, xx, yy, 1, 5, 'l');
+      }
+    };
+  },
+  sofa(o) {
+    const { x, w } = o, seat = BY - 14, back = BY - 32;
+    return {
+      rect: { x, y: back, w, h: BY - back }, block: true,
+      surfaces: [surf('sofa', x + 8, x + w - 8, seat, 18)],
+      draw(c) {
+        const s = o.color || 'H', s2 = shade(col(s), 0.18);
+        rbx(c, x + 4, back, w - 8, 20, s); px(c, x + 6, back + 2, w - 12, 2, s2);
+        px(c, x + Math.floor(w / 2), back + 3, 1, 14, 'k');
+        rbx(c, x + 5, seat - 2, w - 10, 12, s); px(c, x + 7, seat - 1, w - 14, 1, s2);
+        rbx(c, x, back + 8, 9, 22, s); rbx(c, x + w - 9, back + 8, 9, 22, s);
+        px(c, x + 2, back + 9, 5, 1, s2); px(c, x + w - 7, back + 9, 5, 1, s2);
+        px(c, x + 6, BY - 4, 3, 4, 'B'); px(c, x + w - 9, BY - 4, 3, 4, 'B');
+      }
+    };
+  },
+  tvunit(o) {
+    const { x, w } = o, top = BY - 18;
+    return {
+      rect: { x, y: top, w, h: 18 }, block: true,
+      surfaces: [surf('tvunit', x + 1, x + w - 1, top, 30)],
+      draw(c) {
+        bx(c, x, top, w, 16, o.wood || 'f'); px(c, x, top, w, 2, 'k');
+        px(c, x + 3, top + 4, w / 2 - 5, 9, 'k'); px(c, x + 4, top + 5, w / 2 - 7, 7, 'T');
+        px(c, x + w / 2 + 2, top + 4, w / 2 - 5, 9, 'k'); px(c, x + w / 2 + 3, top + 5, w / 2 - 7, 7, 'T');
+        px(c, x + 3, BY - 2, 3, 2, 'k'); px(c, x + w - 6, BY - 2, 3, 2, 'k');
+      }
+    };
+  },
+  tv(o) {
+    const { x, y, w, h } = o;
+    return {
+      rect: { x: x - 1, y: y - 1, w: w + 2, h: h + 2 }, block: true, surfaces: [],
+      draw(c, L) {
+        bx(c, x, y, w, h, 'x'); px(c, x + 2, y + 2, w - 4, h - 4, L.time === 'night' ? '#2b3a5a' : '#2a2f3a');
+        px(c, x + 4, y + 4, 6, 1, '#4a5466');
+      }
+    };
+  },
+  crib(o) {
+    const { x, w } = o, mat = BY - 20, top = BY - 40;
+    return {
+      rect: { x, y: top, w, h: 40 }, block: true,
+      surfaces: [surf('crib', x + 4, x + w - 4, mat, 22)],
+      draw(c) {
+        const wd = o.wood || 'w';
+        bx(c, x, top, 4, 40, wd); bx(c, x + w - 4, top, 4, 40, wd);
+        px(c, x + 3, top + 2, w - 6, 3, 'k'); px(c, x + 4, top + 3, w - 8, 1, wd);
+        for (let i = x + 7; i < x + w - 5; i += 5) px(c, i, top + 5, 1, mat - top - 5, 'l');
+        bx(c, x + 3, mat, w - 6, 5, 'z'); px(c, x + 3, mat + 5, w - 6, 12, 'k'); px(c, x + 4, mat + 6, w - 8, 10, wd);
+        px(c, x + 2, BY - 3, 2, 3, 'k'); px(c, x + w - 4, BY - 3, 2, 3, 'k');
+      },
+      drawFront(c) {
+        const wd = o.wood || 'w';
+        px(c, x + 3, mat - 12, w - 6, 2, 'k'); px(c, x + 4, mat - 12, w - 8, 1, wd);
+        for (let i = x + 9; i < x + w - 6; i += 8) { px(c, i, mat - 10, 1, 10, 'k'); }
+      }
+    };
+  },
+  dresser(o) {
+    const { x, w } = o, h = 40, top = BY - h;
+    return {
+      rect: { x, y: top, w, h }, block: true,
+      surfaces: [surf('dresser', x + 1, x + w - 1, top, 40)],
+      draw(c) {
+        bx(c, x, top, w, h - 3, o.wood || 'w'); px(c, x - 1, top, w + 2, 3, 'k');
+        for (let i = 0; i < 3; i++) {
+          const yy = top + 5 + i * 11;
+          px(c, x + 3, yy, w - 6, 9, 'k'); px(c, x + 4, yy + 1, w - 8, 7, o.front || 'p');
+          px(c, x + w / 2 - 2, yy + 4, 4, 1, 'k');
+        }
+        px(c, x + 2, BY - 3, 3, 3, 'k'); px(c, x + w - 5, BY - 3, 3, 3, 'k');
+      }
+    };
+  },
+  radiator(o) {
+    const { x, w } = o, top = BY - 22;
+    return {
+      rect: { x, y: top, w, h: 18 }, block: true, surfaces: [],
+      draw(c) {
+        for (let i = 0; i < w; i += 4) { px(c, x + i, top, 3, 18, 'k'); px(c, x + i + 1, top + 1, 1, 16, 'l'); }
+        px(c, x, top + 3, w, 1, 'k'); px(c, x, top + 14, w, 1, 'k');
+      }
+    };
+  },
+  door(o) {
+    const { x, w } = o, h = 100, top = BY - h;
+    return {
+      rect: { x: x - 2, y: top - 2, w: w + 4, h: h + 2 }, block: true, surfaces: [],
+      draw(c) {
+        px(c, x - 2, top - 2, w + 4, h + 2, 'k'); px(c, x - 1, top - 1, w + 2, h + 1, 'w'); bx(c, x + 1, top + 1, w - 2, h - 1, o.color || 'e');
+        px(c, x + 4, top + 6, w - 8, 30, 'k'); px(c, x + 5, top + 7, w - 10, 28, o.color || 'e');
+        px(c, x + 4, top + 44, w - 8, 44, 'k'); px(c, x + 5, top + 45, w - 10, 42, o.color || 'e');
+        px(c, x + w - 6, top + 50, 3, 2, 'Y');
+      }
+    };
+  }
+};
+
+// ---------------------------------------------------------------- renk yardımcıları
+function hex(h) { h = h.replace('#', ''); return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)]; }
+function rgb(a) { return 'rgb(' + a.map(v => Math.max(0, Math.min(255, Math.round(v)))).join(',') + ')'; }
+function mix(a, b, t) { const A = hex(a), B = hex(b); return rgb(A.map((v, i) => v + (B[i] - v) * t)); }
+function shade(c, f) {
+  const A = hex(c.indexOf('#') === 0 ? c : '#' + 'ffffff');
+  return f < 0 ? rgb(A.map(v => v * (1 + f))) : rgb(A.map(v => v + (255 - v) * f));
+}
+
+// ---------------------------------------------------------------- eşyalar
+const FLAT = ['shelf', 'desk', 'nightstand', 'counter', 'kshelf', 'tvunit', 'dresser', 'fridge', 'sill', 'bed', 'sofa', 'crib'];
+const PLACE_TR = {
+  bed: 'yatak', nightstand: 'komodin', desk: 'masa', shelf: 'raf', sill: 'pencere önü', wall: 'duvar', board: 'mantar pano',
+  floor: 'yer', fridge: 'buzdolabının üstü', counter: 'tezgâh', kshelf: 'mutfak rafı', sofa: 'kanepe', tvunit: 'TV ünitesi',
+  crib: 'beşik', dresser: 'şifonyer'
+};
+const LAMP = (r, dy) => ({ r, dy, c: '255,214,140' });
+const ITEMS = {
+  ayi: { name: 'Pamuk', spr: 'ayi', can: FLAT.concat('floor'), best: ['bed'] },
+  top: { name: 'Futbol topu', spr: 'top', can: ['floor', 'shelf', 'bed', 'crib'], best: ['floor'] },
+  kumbara: { name: 'Kumbara', spr: 'kumbara', can: FLAT, best: ['shelf', 'nightstand', 'desk'] },
+  kalemlik: { name: 'Kalemlik', spr: 'kalemlik', can: FLAT, best: ['desk'] },
+  defterler: { name: 'Okul defterleri', spr: 'defterler', can: FLAT, best: ['desk', 'shelf'] },
+  canta: { name: 'Okul çantası', spr: 'canta', can: ['floor', 'bed'], best: ['floor'] },
+  gecelambasi: { name: 'Gece lambası', spr: 'gecelambasi', can: FLAT, best: ['nightstand', 'dresser', 'desk'], light: LAMP(46, -7) },
+  posterUzay: { name: 'Uzay posteri', spr: 'posterUzay', can: ['wall'], best: ['wall'] },
+  takvim: { name: 'Takvim', spr: 'takvim', can: ['wall', 'board'], best: ['wall', 'board'] },
+  nazar: { name: 'Nazar boncuğu', spr: 'nazar', can: ['wall', 'board'], best: ['wall'] },
+  dunya: { name: 'Dünya küresi', spr: 'dunya', can: FLAT, best: ['desk', 'shelf'] },
+  robot: { name: 'Oyuncak robot', spr: 'robot', can: FLAT.concat('floor'), best: ['shelf'] },
+  cizgiroman: { name: 'Çizgi romanlar', spr: 'cizgiroman', can: FLAT, best: ['shelf', 'nightstand'] },
+  saksi: { name: 'Sardunya', spr: 'saksi', can: FLAT, best: ['sill'] },
+  laptop: { name: 'Dizüstü bilgisayar', spr: 'laptop', can: FLAT, best: ['desk'] },
+  kitapYigin: { name: 'Ders kitapları', spr: 'kitapYigin', can: FLAT.concat('floor'), best: ['shelf', 'desk'] },
+  kettle: { name: 'Su ısıtıcı', spr: 'kettle', can: FLAT, best: ['fridge', 'counter'] },
+  caybardak: { name: 'İnce belli bardak', spr: 'caybardak', can: FLAT, best: ['fridge', 'desk', 'counter', 'kshelf'] },
+  corba: { name: 'Hazır çorbalar', spr: 'corba', can: FLAT, best: ['shelf', 'fridge'] },
+  ciftFoto: { name: 'Moda’da bir akşam', spr: 'ciftFoto', can: FLAT.concat('wall', 'board'), best: ['shelf', 'tvunit', 'dresser', 'nightstand', 'desk'] },
+  aileFoto: { name: 'Aile fotoğrafı', spr: 'aileFoto', can: FLAT.concat('wall', 'board'), best: ['desk', 'shelf', 'nightstand', 'dresser'] },
+  masaLambasi: { name: 'Masa lambası', spr: 'masaLambasi', can: FLAT, best: ['desk'], light: LAMP(54, -10) },
+  kulaklik: { name: 'Kulaklık', spr: 'kulaklik', can: FLAT, best: ['desk', 'bed'] },
+  notlar: { name: 'Yapışkan notlar', spr: 'notlar', can: ['board', 'wall', 'desk'], best: ['board'] },
+  bilet: { name: 'Konser bileti', spr: 'bilet', can: ['board', 'wall', 'desk'], best: ['board'] },
+  posterGrup: { name: 'Grup posteri', spr: 'posterGrup', can: ['wall'], best: ['wall'] },
+  pothos: { name: 'Kavanozda sarmaşık', spr: 'pothos', can: FLAT, best: ['sill', 'shelf'] },
+  ayakkabi: { name: 'Spor ayakkabılar', spr: 'ayakkabi', can: ['floor'], best: ['floor'] },
+  sepet: { name: 'Çamaşır sepeti', spr: 'sepet', can: ['floor'], best: ['floor'] },
+  caydanlik: { name: 'Çaydanlık', spr: 'caydanlik', can: FLAT, best: ['counter'] },
+  cezve: { name: 'Cezve', spr: 'cezve', can: FLAT, best: ['counter', 'kshelf'] },
+  tabaklar: { name: 'Tabaklar', spr: 'tabaklar', can: FLAT, best: ['kshelf', 'counter'] },
+  kupalar: { name: 'Kupalar', spr: 'kupalar', can: FLAT, best: ['kshelf', 'counter'] },
+  mamaKabi: { name: 'Mama kabı', spr: 'mamaKabi', can: ['floor'], best: ['floor'] },
+  monstera: { name: 'Deve tabanı', spr: 'monstera', can: ['floor'], best: ['floor'] },
+  plakcalar: { name: 'Pikap', spr: 'plakcalar', can: FLAT, best: ['tvunit', 'shelf', 'dresser'] },
+  plaklar: { name: 'Plaklar', spr: 'plaklar', can: FLAT.concat('floor'), best: ['shelf', 'tvunit'] },
+  konsol: { name: 'Oyun konsolu', spr: 'konsol', can: FLAT, best: ['tvunit'] },
+  kitaplar: { name: 'Kitaplar', spr: 'kitaplar', can: FLAT, best: ['shelf'] },
+  yastik: { name: 'Turuncu kırlent', spr: 'yastik', can: ['sofa', 'bed', 'floor', 'crib'], best: ['sofa'] },
+  battaniye: { name: 'Örgü battaniye', spr: 'battaniye', can: ['sofa', 'bed', 'floor', 'shelf'], best: ['sofa', 'bed'] },
+  hali: { name: 'Kilim', spr: 'hali', can: ['floor'], best: ['floor'], flat: true },
+  tablo: { name: 'Galata tablosu', spr: 'tablo', can: ['wall'], best: ['wall'] },
+  ayakliLamba: { name: 'Ayaklı lamba', spr: 'ayakliLamba', can: ['floor'], best: ['floor'], light: LAMP(76, -40) },
+  tavla: { name: 'Tavla', spr: 'tavla', can: FLAT.concat('floor'), best: ['shelf', 'tvunit'] },
+  mobil: { name: 'Bebek dönencesi', spr: 'mobil', can: ['wall'], best: ['wall'] },
+  biberon: { name: 'Biberon', spr: 'biberon', can: FLAT, best: ['dresser', 'crib'] },
+  bebekKitap: { name: 'Bebek kitapları', spr: 'bebekKitap', can: FLAT, best: ['shelf', 'dresser'] },
+  cayTepsisi: { name: 'Çay tepsisi', spr: 'cayTepsisi', can: FLAT, best: ['dresser', 'tvunit'] },
+  dugunFoto: { name: 'Düğün fotoğrafı', spr: 'dugunFoto', can: ['wall'], best: ['wall'] },
+  kediYatagi: { name: 'Kedi yatağı', spr: 'kediYatagi', can: ['floor'], best: ['floor'] }
+};
+
+// ---------------------------------------------------------------- bölümler
+const LEVELS = [
+  {
+    key: 'izmir2012', year: '2012', place: 'İzmir, Karşıyaka', room: 'İlk kendi odam',
+    time: 'day', view: 'city', curtain: 'y',
+    wall: { color: '#bfdcea', pattern: 'stars', accent: '#a5cbe0' }, floor: { type: 'planks', color: '#d9ab78', dark: '#b07d4f' },
+    intro: 'Ablam üniversiteye gidince oda bana kaldı. Dokuz yaşındayım ve ilk kez kendi kapım var. Annem kutuları bıraktı: “Hepsini sen yerleştir, odan senin.”',
+    outro: 'O yaz denizi görmek için sardunyayı hep pencerenin kenarına çektim. Pamuk her gece yastığımın yanındaydı.',
+    furniture: [
+      ['window', { x: 150, y: 28, w: 56, h: 46 }],
+      ['radiator', { x: 158, w: 40 }],
+      ['bed', { x: 10, w: 96, blanket: 'u' }],
+      ['nightstand', { x: 110 }],
+      ['desk', { x: 226, w: 70, chair: 'r' }],
+      ['shelf', { x: 230, y: 92, w: 62 }],
+      ['shelf', { x: 236, y: 66, w: 52 }],
+      ['bookcase', { x: 316, w: 56, h: 84, rows: 3 }]
+    ],
+    boxes: [
+      { label: 'OYUNCAKLAR', items: ['ayi', 'top', 'robot', 'kumbara', 'cizgiroman'] },
+      { label: 'OKUL', items: ['kalemlik', 'defterler', 'canta', 'dunya'] },
+      { label: 'ODA', items: ['gecelambasi', 'posterUzay', 'takvim', 'saksi', 'nazar'] }
+    ],
+    stories: {
+      ayi: 'Dedemin bayramda aldığı ayı. Adını Pamuk koydum; bir kulağı hep yamalı kaldı.',
+      top: 'Mahalle maçlarının vazgeçilmezi. Komşunun camını bir kez kırdı, kimse bilmiyor.',
+      robot: 'Pilleri çoktan bitti ama hâlâ en sevdiğim oyuncak.',
+      kumbara: 'İçinde 47 lira var. Bisiklet için biriktiriyorum.',
+      cizgiroman: 'Kenarları kıvrılmış çizgi romanlar. Hepsini en az on kez okudum.',
+      kalemlik: 'Yeni dönemin kalemleri. Kırmızıyı kimseye vermiyorum.',
+      defterler: 'Mavisi Türkçe, kırmızısı matematik. Yeşili hâlâ bomboş.',
+      canta: 'Fermuarına taktığım anahtarlık her adımda şıngırdıyor.',
+      dunya: 'Babamın hediyesi. Çevirip parmağımı koyduğum yere bir gün gideceğim.',
+      gecelambasi: 'Karanlıktan korktuğumu kimse bilmesin diye “kitap okumak için” dediğim gece lambası.',
+      posterUzay: 'Bir dergiden çıkan uzay posteri. Ben astronot olacağım.',
+      takvim: 'Okulların açılmasına kalan günleri tek tek çiziyorum.',
+      saksi: 'Anneannemin sardunyasından bir dal. “Su vermeyi unutma” dedi.',
+      nazar: 'Annem her yeni odaya önce bunu asar.'
+    }
+  },
+  {
+    key: 'ankara2017', year: '2017', place: 'Ankara, Beytepe', room: 'Yurt odası',
+    time: 'evening', view: 'city', curtain: 'u',
+    wall: { color: '#e6dcc6', pattern: 'plain', accent: '#d8ccb2' }, floor: { type: 'tiles', color: '#b9bcc0', dark: '#a2a6ab' },
+    intro: 'İlk kez evden uzaktayım. Odayı biriyle paylaşacaktım ama oda arkadaşım hiç gelmedi. On bir saat otobüs, iki bavul ve dört kutu.',
+    outro: 'Her pazar akşamı annemi aradım. Çay bardağı hep doluydu, ders kitapları hep yarım.',
+    furniture: [
+      ['window', { x: 30, y: 30, w: 44, h: 44 }],
+      ['bed', { x: 8, w: 100, blanket: 'G' }],
+      ['wardrobe', { x: 114, w: 42, h: 98, wood: 'e' }],
+      ['desk', { x: 166, w: 76, chair: 'u', wood: 'e' }],
+      ['board', { x: 172, y: 50, w: 60, h: 40 }],
+      ['shelf', { x: 248, y: 88, w: 46, wood: 'e' }],
+      ['fridge', { x: 306, w: 30, h: 36 }],
+      ['shelf', { x: 290, y: 72, w: 52, wood: 'e' }],
+      ['door', { x: 350, w: 28, color: '#d8ccb2' }]
+    ],
+    boxes: [
+      { label: 'DERS', items: ['laptop', 'kitapYigin', 'masaLambasi', 'kulaklik', 'notlar'] },
+      { label: 'MUTFAK (!)', items: ['kettle', 'caybardak', 'corba'] },
+      { label: 'KİŞİSEL', items: ['ayi', 'aileFoto', 'bilet', 'posterGrup', 'nazar', 'pothos'] },
+      { label: 'GİYSİ', items: ['ayakkabi', 'sepet'] }
+    ],
+    stories: {
+      ayi: 'Pamuk benimle üniversiteye geldi. Kimse görmesin diye yastığın arkasında duruyor.',
+      laptop: 'Yaz boyu garsonluk yapıp aldım. Klavyesinde hâlâ kahve lekesi var.',
+      kitapYigin: 'Lineer cebir, fizik ve hiç açılmayan bir İngilizce kitabı.',
+      masaLambasi: 'Sabaha karşı üçte yanan tek lamba bu.',
+      kulaklik: 'Yurdun ince duvarlarına karşı tek savunmam.',
+      notlar: '“Vize: Salı!!”, “Annemi ara”, “Çamaşır”.',
+      kettle: 'Yurtta yasak. Dolabın üstünde, kapıdan görünmeyen bir köşede.',
+      caybardak: 'Evden getirdiğim tek ince belli bardak. Kırılırsa ağlarım.',
+      corba: 'Ayın son haftasının vazgeçilmezi.',
+      aileFoto: 'Babaannemin bahçesinde, bayram sabahı. Herkes güneşten gözünü kısmış.',
+      bilet: 'İlk konserim. Bileti hiç atmadım.',
+      posterGrup: 'Yurt odasının olmazsa olmazı: bir rock grubu posteri.',
+      nazar: 'Annem bavulun dibine koymuş. Bulduğumda güldüm, sonra astım.',
+      pothos: 'Kantinin atacağı sarmaşıktan bir dal. Reçel kavanozunda büyüyor.',
+      ayakkabi: 'Kampüsün yokuşlarında eriyen spor ayakkabılar.',
+      sepet: 'Haftada bir dolup taşan çamaşır sepeti.'
+    }
+  },
+  {
+    key: 'kadikoy2021', year: '2021', place: 'İstanbul, Kadıköy', room: 'İlk evim',
+    time: 'day', view: 'city', curtain: 'o', cat: true,
+    wall: { color: '#cddcc3', pattern: 'stripes', accent: '#c1d2b6' }, floor: { type: 'planks', color: '#c58b5a', dark: '#9c6a42' },
+    intro: 'Moda’da üçüncü katta, güneş alan küçük bir daire. Kira pahalı ama balkondan deniz görünüyor. Taşınmadan bir hafta önce Simit’i sokakta buldum. Ya da o beni buldu.',
+    outro: 'Pazar sabahları pikapta plak döndü, Simit güneşte uyudu. Bir yer ilk kez “ev” gibi geldi.',
+    furniture: [
+      ['tiles', { x: 8, y: 96, w: 100, h: 28 }],
+      ['counter', { x: 8, w: 100, door: 'm' }],
+      ['shelf', { x: 12, y: 74, w: 92, type: 'kshelf', wood: 'w' }],
+      ['shelf', { x: 12, y: 52, w: 92, type: 'kshelf', wood: 'w', maxH: 18 }],
+      ['window', { x: 124, y: 24, w: 50, h: 56 }],
+      ['sofa', { x: 180, w: 90, color: '#3f7f4f' }],
+      ['shelf', { x: 192, y: 82, w: 66 }],
+      ['tv', { x: 286, y: 86, w: 46, h: 28 }],
+      ['tvunit', { x: 280, w: 58 }],
+      ['bookcase', { x: 344, w: 36, h: 100, rows: 4 }]
+    ],
+    boxes: [
+      { label: 'MUTFAK · KIRILACAK', items: ['caydanlik', 'cezve', 'tabaklar', 'kupalar', 'mamaKabi'] },
+      { label: 'SALON', items: ['plakcalar', 'plaklar', 'konsol', 'yastik', 'battaniye', 'hali', 'ayakliLamba'] },
+      { label: 'KİTAPLAR', items: ['kitaplar', 'ayi', 'ciftFoto', 'tavla'] },
+      { label: 'DİKKAT: BİTKİ', items: ['monstera', 'tablo', 'nazar'] }
+    ],
+    best: { ayi: ['shelf'] },
+    bestCheck: {
+      mamaKabi: p => p.x + p.w / 2 < 130
+    },
+    hints: { mamaKabi: 'Simit mamasını mutfakta yemeyi seviyor.' },
+    stories: {
+      caydanlik: 'Annemin çeyizinden kalma çaydanlık. “Evin olunca al” demişti.',
+      cezve: 'Kapalıçarşı’dan alınma bakır cezve. Fal bakan arkadaşlar için.',
+      tabaklar: 'Dört tabak. Beş kişi gelirse biri kâseden yiyor.',
+      kupalar: 'Biri kırmızı, biri sarı. Sarıyı bir arkadaşım unuttu, artık benim.',
+      mamaKabi: 'Simit’in mama kabı. Boş kaldığı an mutfakta nöbet tutuyor.',
+      monstera: 'Taşınma hediyesi. İlk ay iki yaprağını sararttım, sonra barıştık.',
+      plakcalar: 'Sahaftan ikinci el pikap. Biraz cızırdıyor; o da güzel.',
+      plaklar: 'Babamın eski plakları. Birinin kabında onun el yazısı var.',
+      konsol: 'Cuma akşamları arkadaşlarla turnuva.',
+      kitaplar: 'Yıllardır kutularda bekleyen kitaplar sonunda bir rafa kavuştu.',
+      yastik: 'Salı pazarından alınma turuncu kırlent.',
+      battaniye: 'Anneannemin ördüğü battaniye. Simit en çok bunu seviyor.',
+      hali: 'Babaannemden kalan küçük kilim. Renkleri hâlâ canlı.',
+      ayi: 'Pamuk artık rafta oturuyor. Simit ona kıskanç kıskanç bakıyor.',
+      ciftFoto: 'Moda sahilinde, gün batımında. İkimiz de gözlerimizi kapatmışız.',
+      tavla: 'Babamla her bayram oynadığımız tavla. Hâlâ hep o kazanıyor.',
+      tablo: 'Galata’yı gün batımında resmeden bir sokak ressamından.',
+      nazar: 'Yeni ev, yeni nazar. Annem kargoyla gönderdi.',
+      ayakliLamba: 'İkinci el dükkânından. Abajuru biraz yamuk ama ışığı çok sıcak.'
+    }
+  },
+  {
+    key: 'urla2026', year: '2026', place: 'İzmir, Urla', room: 'Bizim ev',
+    time: 'night', view: 'garden', curtain: 'P', cat: true, catOld: true,
+    wall: { color: '#ecc9ad', pattern: 'dots', accent: '#e2b998' }, floor: { type: 'planks', color: '#8e5b3a', dark: '#6e4329' },
+    intro: 'Şehirden uzak, bahçeli küçük bir ev. Zeytin ağaçları, cırcır böcekleri… ve yakında üç kişi olacağız. Simit de yaşlandı; güneşi ve sessizliği hak etti.',
+    outro: 'Gece lambası yine yanıyor, bu kez başka biri için. Pamuk da yeni sahibini bekliyor.',
+    furniture: [
+      ['window', { x: 24, y: 26, w: 48, h: 54 }],
+      ['crib', { x: 86, w: 64, wood: 'w' }],
+      ['dresser', { x: 158, w: 56, front: 'p' }],
+      ['shelf', { x: 160, y: 70, w: 54, wood: 'w' }],
+      ['sofa', { x: 222, w: 88, color: '#4e86c8' }],
+      ['shelf', { x: 232, y: 80, w: 68 }],
+      ['bookcase', { x: 338, w: 42, h: 96, rows: 3 }]
+    ],
+    boxes: [
+      { label: 'BEBEK ODASI', items: ['ayi', 'mobil', 'biberon', 'bebekKitap', 'top', 'gecelambasi'] },
+      { label: 'SALON', items: ['cayTepsisi', 'plakcalar', 'tavla', 'yastik', 'battaniye', 'hali', 'ayakliLamba'] },
+      { label: 'ANILAR', items: ['dugunFoto', 'aileFoto', 'nazar'] },
+      { label: 'SİMİT’İN', items: ['mamaKabi', 'kediYatagi'] },
+      { label: 'BİTKİ', items: ['monstera'] }
+    ],
+    best: { ayi: ['crib'], top: ['crib', 'floor'], plakcalar: ['shelf', 'dresser'] },
+    bestCheck: {
+      mobil: (p, S) => { const c = S.furn.find(f => f.kind === 'crib'); return c && p.x + p.w / 2 > c.rect.x && p.x + p.w / 2 < c.rect.x + c.rect.w; }
+    },
+    hints: { mobil: 'Dönence beşiğin tam üstünde dursa?', ayi: 'Pamuk’un yeni sahibi beşikte uyuyacak.' },
+    stories: {
+      ayi: 'Pamuk’un yeni bir sahibi olacak. Yamalı kulağına bir yama daha diktim.',
+      mobil: 'Kendi elimle yaptığım dönence. Yıldızlardan biri biraz eğri oldu.',
+      biberon: 'Henüz kullanılmamış ilk biberon.',
+      bebekKitap: 'İlk kitaplar: hayvanlar, renkler ve bir uyku masalı.',
+      top: 'Çocukluk odamdaki futbol topu. Annem yıllarca saklamış.',
+      gecelambasi: 'Çocukluğumdaki gece lambası. Hâlâ çalışıyor.',
+      cayTepsisi: 'Akşamları bahçeye taşınan tepsi. İki bardak, bir şekerlik.',
+      plakcalar: 'Kadıköy’den beri bizimle. Hâlâ cızırdıyor.',
+      tavla: 'Babamın tavlası artık bende. “Torunuma öğret” dedi.',
+      yastik: 'Turuncu kırlent; yıllar içinde biraz soldu.',
+      battaniye: 'Anneannemin battaniyesi. Simit hâlâ üstünde uyuyor.',
+      hali: 'Babaannemin kilimi, dördüncü evinde.',
+      dugunFoto: 'Küçük bir bahçe düğünü. Simit de oradaydı, pastaya saldırdı.',
+      aileFoto: 'Babaannemin bahçesindeki o bayram fotoğrafı. Herkes yine gözünü kısmış.',
+      monstera: 'Kadıköy’deki deve tabanı. Artık tavana uzanıyor.',
+      mamaKabi: 'Simit’in mama kabı. Yaşlandı ama iştahı yerinde.',
+      kediYatagi: 'Simit’e yeni yatak. Büyük ihtimalle yine battaniyeyi seçecek.',
+      nazar: 'Annemin kargosu yine geldi. Bu kez üç tane; biri bebeğe.',
+      ayakliLamba: 'Yamuk abajurlu lamba. Bu evde de en sıcak köşe onun.'
+    }
+  }
+];
+
+// ================================================================ durum
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const S = {
+  li: 0, L: null, furn: [], surfaces: [], zones: [], blockers: [],
+  placed: [], tray: [], boxes: [], drag: null, hover: null, mouse: null,
+  cat: null, parts: [], t: 0, photo: false, done: false, seen: {}, uid: 0, trayBox: ''
+};
+let SAVE = { unlocked: 1, stars: {}, music: true, sfx: true, cur: null, seen: {} };
+try { const raw = localStorage.getItem('tasinma-gunleri'); if (raw) SAVE = Object.assign(SAVE, JSON.parse(raw)); } catch (e) { }
+function persist() { try { localStorage.setItem('tasinma-gunleri', JSON.stringify(SAVE)); } catch (e) { } }
+
+// ================================================================ sprite önbelleği
+const SPRC = {};
+function sprite(id) {
+  if (SPRC[id]) return SPRC[id];
+  const s = SPR[id];
+  const a = document.createElement('canvas'); a.width = s.w; a.height = s.h;
+  const c = a.getContext('2d'); s.draw(c);
+  const f = document.createElement('canvas'); f.width = s.w; f.height = s.h;
+  const fc = f.getContext('2d'); fc.translate(s.w, 0); fc.scale(-1, 1); fc.drawImage(a, 0, 0);
+  const data = c.getImageData(0, 0, s.w, s.h).data;
+  return (SPRC[id] = { c: a, f, w: s.w, h: s.h, alpha: (x, y) => data[(y * s.w + x) * 4 + 3] > 0 });
+}
+
+// ================================================================ bölüm kurulumu
+function buildLevel(i) {
+  SURF_ID = 0;
+  const L = LEVELS[i];
+  S.li = i; S.L = L; S.furn = []; S.surfaces = []; S.zones = []; S.placed = []; S.tray = []; S.parts = []; S.done = false;
+  S.drag = null; S.hover = null; S.trayBox = '';
+  L.furniture.forEach(([type, o], idx) => {
+    const f = FURN[type](o); f.kind = type; f.idx = idx;
+    f.surfaces.forEach(s => { s.owner = f; s.idx = S.surfaces.length; S.surfaces.push(s); });
+    if (f.zone) S.zones.push(f.zone);
+    S.furn.push(f);
+  });
+  S.blockers = S.furn.filter(f => f.block).map(f => f.rect);
+  // kutular: önde sağda
+  const n = L.boxes.length;
+  S.boxes = L.boxes.map((b, k) => {
+    const row = k < 4 ? 0 : 1, col = row ? k - 4 : k, inRow = row ? n - 4 : Math.min(4, n);
+    const w = 30, h = 22;
+    const x = W - 10 - (inRow - col) * (w + 4);
+    const y = row ? 194 : 209;
+    return { label: b.label, items: b.items.slice(), x, y, w, h, opened: false, anim: 0 };
+  });
+  S.cat = L.cat ? newCat() : null;
+  // kayıttan devam
+  const cur = SAVE.cur;
+  if (cur && cur.key === L.key) {
+    cur.opened.forEach(bi => { const b = S.boxes[bi]; if (b) b.opened = true; });
+    cur.placed.forEach(r => {
+      const inst = makeInst(r.id); inst.flip = !!r.flip; inst.x = r.x; inst.y = r.y; inst.kind = r.kind; inst.type = r.type;
+      if (r.kind === 'line') { const s = S.surfaces[r.si]; if (!s) return; inst.sid = s.id; }
+      S.placed.push(inst);
+    });
+    cur.tray.forEach(id => S.tray.push(makeInst(id)));
+    S.trayBox = cur.trayBox || '';
+  }
+  ui.level();
+}
+function makeInst(id) {
+  const def = ITEMS[id]; const sp = sprite(def.spr);
+  return { uid: ++S.uid, id, def, sp, w: sp.w, h: sp.h, x: 0, y: 0, flip: false, kind: null, type: null, sid: null };
+}
+function totalItems() { return S.L.boxes.reduce((a, b) => a + b.items.length, 0); }
+function saveCur() {
+  SAVE.cur = {
+    key: S.L.key, li: S.li,
+    opened: S.boxes.map((b, i) => b.opened ? i : -1).filter(i => i >= 0),
+    placed: S.placed.map(p => ({ id: p.id, x: p.x, y: p.y, flip: p.flip, kind: p.kind, type: p.type, si: p.kind === 'line' ? S.surfaces.find(s => s.id === p.sid).idx : -1 })),
+    tray: S.tray.map(t => t.id), trayBox: S.trayBox
+  };
+  persist();
+}
+
+// ================================================================ yerleştirme kuralları
+const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const backRect = p => ({ x: p.x, y: p.y - p.h, w: p.w, h: p.h });
+const footRect = p => ({ x: p.x, y: p.y - 6, w: p.w, h: 6 });
+function bestTypes(id) { return (S.L.best && S.L.best[id]) || ITEMS[id].best; }
+function isBest(inst, cand) {
+  if (!bestTypes(inst.id).includes(cand.type)) return false;
+  const chk = S.L.bestCheck && S.L.bestCheck[inst.id];
+  return chk ? !!chk({ x: cand.x, y: cand.y, w: inst.w, h: inst.h }, S) : true;
+}
+function backFree(r, ignore, owner) {
+  for (const p of S.placed) { if (p.uid === ignore || p.kind === 'floor') continue; if (hit(r, backRect(p))) return false; }
+  for (const f of S.furn) { if (!f.block || f === owner) continue; if (f.kind === 'window' && owner && owner.kind === 'window') continue; if (hit(r, f.rect)) return false; }
+  return true;
+}
+function tryPlace(inst, cx, by) {
+  const def = inst.def, w = inst.w, h = inst.h, can = def.can, ign = inst.uid;
+  // 1) mobilya yüzeyleri
+  let best = null;
+  for (const s of S.surfaces) {
+    if (!can.includes(s.type) || h > s.maxH + 1 || s.x2 - s.x1 < w) continue;
+    if (cx < s.x1 - 3 || cx > s.x2 + 3) continue;
+    const d = Math.abs(by - s.y); if (d > 11) continue;
+    const x = clamp(Math.round(cx - w / 2), s.x1, s.x2 - w);
+    const r = { x, y: s.y - h, w, h };
+    // aynı mobilyanın içindeki diğer raflar engel değil, ama yüzeydeki eşyalar engel
+    if (!backFree(r, ign, s.owner)) continue;
+    if (!best || d < best.d) best = { kind: 'line', type: s.type, sid: s.id, x, y: s.y, d };
+  }
+  if (best) return fin(inst, best);
+  // 2) mantar pano
+  for (const z of S.zones) {
+    if (!can.includes(z.type) || w > z.w || h > z.h) continue;
+    const cy = by - h / 2;
+    if (cx < z.x - 2 || cx > z.x + z.w + 2 || cy < z.y - 2 || cy > z.y + z.h + 2) continue;
+    const x = clamp(Math.round(cx - w / 2), z.x, z.x + z.w - w), y = clamp(Math.round(by), z.y + h, z.y + z.h);
+    const r = { x, y: y - h, w, h };
+    let ok = true;
+    for (const p of S.placed) if (p.uid !== ign && p.kind !== 'floor' && hit(r, backRect(p))) ok = false;
+    if (ok) return fin(inst, { kind: 'board', type: 'board', x, y });
+  }
+  // 3) duvar
+  if (can.includes('wall') && by - h / 2 < FY) {
+    const x = clamp(Math.round(cx - w / 2), WALL.x, WALL.x + WALL.w - w), y = clamp(Math.round(by), WALL.y + h, FY - 3);
+    const r = { x, y: y - h, w, h };
+    let ok = backFree(r, ign, null);
+    for (const z of S.zones) if (hit(r, { x: z.x - 2, y: z.y - 2, w: z.w + 4, h: z.h + 4 })) ok = false;
+    for (const f of S.furn) if (!f.block && (f.zone || f.wallBlock) && hit(r, f.rect)) ok = false;
+    if (ok) return fin(inst, { kind: 'wall', type: 'wall', x, y });
+  }
+  // 4) zemin
+  if (can.includes('floor') && by > FY - 4) {
+    const x = clamp(Math.round(cx - w / 2), 4, W - 4 - w), y = clamp(Math.round(by), FLOOR_MIN, FLOOR_MAX);
+    const me = { x, y, w, h };
+    let ok = true;
+    if (def.flat) {
+      for (const p of S.placed) if (p.uid !== ign && p.kind === 'floor' && p.def.flat && hit(backRect(me), backRect(p))) ok = false;
+    } else {
+      for (const p of S.placed) if (p.uid !== ign && p.kind === 'floor' && !p.def.flat && hit(footRect(me), footRect(p))) ok = false;
+      for (const b of S.boxes) if (!b.opened && hit(footRect(me), { x: b.x - 1, y: b.y - 10, w: b.w + 2, h: 10 })) ok = false;
+    }
+    if (ok) return fin(inst, { kind: 'floor', type: 'floor', x, y });
+  }
+  return { ok: false };
+}
+function fin(inst, c) { c.ok = true; c.best = isBest(inst, c); return c; }
+
+// ================================================================ çizim
+function drawWall(c) {
+  const L = S.L, wl = L.wall;
+  px(c, 0, 0, W, FY, wl.color);
+  if (wl.pattern === 'stars') {
+    for (let y = 8; y < FY; y += 16) for (let x = (y / 16 % 2) * 8 + 4; x < W; x += 16) { px(c, x, y, 1, 3, wl.accent); px(c, x - 1, y + 1, 3, 1, wl.accent); }
+  } else if (wl.pattern === 'stripes') {
+    for (let x = 0; x < W; x += 12) px(c, x, 0, 5, FY, wl.accent);
+  } else if (wl.pattern === 'dots') {
+    for (let y = 6; y < FY; y += 10) for (let x = (y / 10 % 2) * 6 + 3; x < W; x += 12) px(c, x, y, 2, 2, wl.accent);
+  } else {
+    for (let i = 0; i < 40; i++) px(c, (i * 97) % W, (i * 61) % FY, 3, 2, wl.accent);
+  }
+  // tavan gölgesi ve süpürgelik
+  px(c, 0, 0, W, 3, shade(wl.color, -0.12));
+  px(c, 0, FY - 5, W, 5, 'k'); px(c, 0, FY - 4, W, 3, 'w');
+}
+function drawFloor(c) {
+  const f = S.L.floor;
+  px(c, 0, FY, W, H - FY, f.color);
+  if (f.type === 'planks') {
+    for (let y = FY + 4, r = 0; y < H; y += 7, r++) {
+      px(c, 0, y, W, 1, f.dark);
+      for (let x = (r * 37) % 60; x < W; x += 60) px(c, x, y - 6, 1, 6, f.dark);
+    }
+  } else {
+    for (let y = FY; y < H; y += 12) px(c, 0, y, W, 1, f.dark);
+    for (let x = 0; x < W; x += 12) px(c, x, FY, 1, H - FY, f.dark);
+  }
+  // duvar dibindeki gölge
+  c.fillStyle = 'rgba(30,20,30,0.18)'; c.fillRect(0, FY, W, 3);
+}
+function drawItem(c, p, alpha) {
+  const img = p.flip ? p.sp.f : p.sp.c;
+  if (alpha != null) c.globalAlpha = alpha;
+  c.drawImage(img, Math.round(p.x), Math.round(p.y - p.h));
+  c.globalAlpha = 1;
+}
+function render(c, ui) {
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.imageSmoothingEnabled = false;
+  drawWall(c);
+  drawFloor(c);
+  // yer kilimleri
+  S.placed.filter(p => p.kind === 'floor' && p.def.flat).forEach(p => drawItem(c, p));
+  // bloklamayan / duvara ait mobilyalar önce (fayans, pano, pencere, kalorifer, TV, kapı)
+  const early = ['tiles', 'board', 'window', 'radiator', 'tv', 'door'];
+  S.furn.filter(f => early.includes(f.kind)).forEach(f => f.draw(c, S.L));
+  // güneş huzmesi (gündüz)
+  if (S.L.time === 'day') sunbeam(c);
+  S.placed.filter(p => p.kind === 'wall' || p.kind === 'board').forEach(p => drawItem(c, p));
+  S.furn.filter(f => !early.includes(f.kind)).forEach(f => f.draw(c, S.L));
+  // pencere önündeki eşyalar dahil yüzey eşyaları
+  S.placed.filter(p => p.kind === 'line').forEach(p => drawItem(c, p));
+  if (S.cat && S.cat.surf) drawCatObj(c);
+  S.furn.forEach(f => f.drawFront && f.drawFront(c, S.L));
+  // zemindeki nesneler derinliğe göre
+  const floorObjs = [];
+  S.placed.filter(p => p.kind === 'floor' && !p.def.flat).forEach(p => floorObjs.push({ y: p.y, d: () => drawItem(c, p) }));
+  S.boxes.filter(b => !b.opened).forEach(b => floorObjs.push({ y: b.y, d: () => drawBox(c, b.x, b.y, b.w, b.h, b.label, false) }));
+  if (S.cat && !S.cat.surf) floorObjs.push({ y: S.cat.y, d: () => drawCatObj(c) });
+  floorObjs.sort((a, b) => a.y - b.y).forEach(o => o.d());
+  lighting(c);
+  drawParts(c);
+  if (ui && !S.photo) drawUI(c);
+}
+function sunbeam(c) {
+  const w = S.furn.find(f => f.window); if (!w) return;
+  const { x, y, w: ww, h } = w.window;
+  c.save();
+  c.fillStyle = 'rgba(255,244,210,0.16)';
+  c.beginPath(); c.moveTo(x, y); c.lineTo(x + ww, y); c.lineTo(x + ww + 70, FLOOR_MAX); c.lineTo(x + 40, FLOOR_MAX); c.closePath(); c.fill();
+  c.restore();
+}
+let darkCv = document.createElement('canvas'); darkCv.width = W; darkCv.height = H;
+const dctx = darkCv.getContext('2d');
+function lights() {
+  const ls = [];
+  S.placed.forEach(p => { if (p.def.light) ls.push({ x: p.x + p.w / 2, y: p.y - p.h + 4 + 0, r: p.def.light.r, c: p.def.light.c, s: 1 }); });
+  const w = S.furn.find(f => f.window);
+  if (w) {
+    const { x, y, w: ww, h } = w.window;
+    if (S.L.time === 'evening') ls.push({ x: x + ww / 2, y: y + h / 2, r: 70, c: '255,170,110', s: 0.8 });
+    if (S.L.time === 'night') ls.push({ x: x + ww / 2, y: y + h / 2, r: 46, c: '170,190,255', s: 0.45 });
+  }
+  return ls;
+}
+function lighting(c) {
+  const dark = S.L.time === 'night' ? 0.64 : S.L.time === 'evening' ? 0.3 : 0;
+  if (!dark) return;
+  const ls = lights();
+  dctx.globalCompositeOperation = 'source-over';
+  dctx.clearRect(0, 0, W, H);
+  dctx.fillStyle = S.L.time === 'night' ? 'rgba(14,14,42,' + dark + ')' : 'rgba(70,35,80,' + dark + ')';
+  dctx.fillRect(0, 0, W, H);
+  dctx.globalCompositeOperation = 'destination-out';
+  const flick = 1 + Math.sin(S.t * 3) * 0.015;
+  ls.forEach(l => {
+    const g = dctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r * flick);
+    g.addColorStop(0, 'rgba(0,0,0,' + l.s + ')'); g.addColorStop(0.55, 'rgba(0,0,0,' + (l.s * 0.6) + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    dctx.fillStyle = g; dctx.fillRect(l.x - l.r * 1.1, l.y - l.r * 1.1, l.r * 2.2, l.r * 2.2);
+  });
+  c.drawImage(darkCv, 0, 0);
+  c.save(); c.globalCompositeOperation = 'lighter';
+  ls.forEach(l => {
+    const g = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r * 0.8);
+    g.addColorStop(0, 'rgba(' + l.c + ',' + (0.22 * l.s) + ')'); g.addColorStop(1, 'rgba(' + l.c + ',0)');
+    c.fillStyle = g; c.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
+  });
+  c.restore();
+}
+function dashed(c, x1, x2, y, color) {
+  for (let x = x1; x < x2; x += 4) px(c, x, y, Math.min(2, x2 - x), 1, color);
+}
+function drawUI(c) {
+  const d = S.drag;
+  if (d) {
+    const bt = bestTypes(d.inst.id), can = d.inst.def.can;
+    S.surfaces.forEach(s => {
+      if (!can.includes(s.type) || d.inst.h > s.maxH + 1) return;
+      dashed(c, s.x1, s.x2, s.y - 1, bt.includes(s.type) ? '#7CFC9A' : 'rgba(255,255,255,0.75)');
+    });
+    S.zones.forEach(z => { if (can.includes(z.type)) { c.strokeStyle = bt.includes(z.type) ? 'rgba(124,252,154,0.8)' : 'rgba(255,255,255,0.6)'; c.setLineDash([2, 2]); c.strokeRect(z.x + 0.5, z.y + 0.5, z.w - 1, z.h - 1); c.setLineDash([]); } });
+    if (d.over) {
+      const cx = d.mx + d.ox, by = d.my + d.oy;
+      const r = tryPlace(d.inst, cx, by);
+      d.cand = r;
+      if (r.ok) {
+        const g = { x: r.x, y: r.y, w: d.inst.w, h: d.inst.h, sp: d.inst.sp, flip: d.inst.flip };
+        drawItem(c, g, 0.9);
+        outline(c, g, r.best ? '#7CFC9A' : '#ffe08a');
+      } else {
+        const g = { x: Math.round(cx - d.inst.w / 2), y: Math.round(by), w: d.inst.w, h: d.inst.h, sp: d.inst.sp, flip: d.inst.flip };
+        drawItem(c, g, 0.55);
+        outline(c, g, '#ff7a7a');
+      }
+    }
+  } else if (S.hover && S.hover.item) {
+    outline(c, S.hover.item, '#ffffff');
+  }
+  if (S.flash && S.flash.until > S.t) {
+    if (Math.floor(S.t * 4) % 2 === 0) S.flash.items.forEach(p => outline(c, p, '#ff9f6b'));
+  }
+}
+function outline(c, p, color) {
+  c.fillStyle = color;
+  const x = Math.round(p.x) - 1, y = Math.round(p.y - p.h) - 1, w = p.w + 2, h = p.h + 2;
+  c.fillRect(x, y, w, 1); c.fillRect(x, y + h - 1, w, 1); c.fillRect(x, y, 1, h); c.fillRect(x + w - 1, y, 1, h);
+}
+
+// ================================================================ parçacıklar
+function burst(x, y, kind, n) {
+  for (let i = 0; i < (n || 8); i++) S.parts.push({
+    x, y, vx: (Math.random() - 0.5) * (kind === 'dust' ? 40 : 18), vy: kind === 'heart' ? -14 - Math.random() * 10 : -Math.random() * 20,
+    life: kind === 'heart' ? 1.4 : 0.7, t: 0, kind
+  });
+}
+function drawParts(c) {
+  S.parts.forEach(p => {
+    const a = 1 - p.t / p.life;
+    c.globalAlpha = Math.max(0, a);
+    if (p.kind === 'heart') { px(c, p.x - 1, p.y, 1, 1, 'r'); px(c, p.x + 1, p.y, 1, 1, 'r'); px(c, p.x - 1, p.y + 1, 3, 1, 'r'); px(c, p.x, p.y + 2, 1, 1, 'r'); }
+    else if (p.kind === 'spark') { px(c, p.x, p.y, 1, 1, '#fff6b0'); }
+    else if (p.kind === 'z') { px(c, p.x, p.y, 3, 1, 'w'); px(c, p.x + 1, p.y + 1, 1, 1, 'w'); px(c, p.x, p.y + 2, 3, 1, 'w'); }
+    else { px(c, p.x, p.y, 2, 2, 'e'); }
+    c.globalAlpha = 1;
+  });
+}
+function stepParts(dt) {
+  S.parts.forEach(p => { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.kind === 'dust') p.vy += 30 * dt; if (p.kind === 'z') { p.vx = Math.sin(p.t * 3) * 4; } });
+  S.parts = S.parts.filter(p => p.t < p.life);
+}
+
+// ================================================================ Simit (kedi)
+function newCat() { return { x: 60, y: 186, dir: 1, pose: 'sit', t: 2, tx: 60, ty: 186, frame: 0, ft: 0, surf: null, jump: null }; }
+function drawCatObj(c) { const k = S.cat; drawCat(c, k.x, k.y, k.dir, k.pose, k.frame); }
+function catSpots() {
+  // kanepe, yatak, kedi yatağı üstü
+  const spots = [];
+  S.placed.forEach(p => { if (p.id === 'kediYatagi') spots.push({ x: p.x + p.w / 2, y: p.y - 3, surf: true, pri: 3 }); if (p.id === 'battaniye' && (p.type === 'sofa' || p.type === 'bed')) spots.push({ x: p.x + p.w / 2, y: p.y - 4, surf: true, pri: 2 }); });
+  S.surfaces.forEach(s => { if (s.type === 'sofa' || s.type === 'bed') spots.push({ x: (s.x1 + s.x2) / 2 + 10, y: s.y, surf: true, pri: 1 }); });
+  return spots;
+}
+function stepCat(dt) {
+  const k = S.cat; if (!k) return;
+  if (k.jump) {
+    k.jump.t += dt; const j = k.jump, a = Math.min(1, j.t / 0.45);
+    k.x = j.x0 + (j.x1 - j.x0) * a; k.y = j.y0 + (j.y1 - j.y0) * a - Math.sin(a * Math.PI) * 18;
+    if (a >= 1) { k.jump = null; k.surf = j.surf; k.pose = j.surf ? 'sleep' : 'sit'; k.t = j.surf ? 10 + Math.random() * 10 : 2; }
+    return;
+  }
+  k.t -= dt;
+  if (k.pose === 'sleep' && Math.random() < dt * 0.8) S.parts.push({ x: k.x + 6 * k.dir, y: k.y - 10, vx: 0, vy: -6, life: 1.6, t: 0, kind: 'z' });
+  if (k.pose === 'walk') {
+    const dx = k.tx - k.x, dy = k.ty - k.y, dist = Math.hypot(dx, dy);
+    if (dist < 1) { k.pose = 'sit'; k.t = 2 + Math.random() * 4; }
+    else { const sp = (S.L.catOld ? 9 : 14) * dt; k.x += dx / dist * Math.min(sp, dist); k.y += dy / dist * Math.min(sp, dist); k.dir = dx >= 0 ? 1 : -1; k.ft += dt; if (k.ft > 0.18) { k.ft = 0; k.frame++; } }
+    return;
+  }
+  if (k.t > 0) return;
+  // yeni karar
+  if (k.surf) { k.jump = { x0: k.x, y0: k.y, x1: k.x + 14 * k.dir, y1: 186 + Math.random() * 18, t: 0, surf: false }; k.pose = 'walk'; return; }
+  const spots = catSpots();
+  if (spots.length && Math.random() < 0.45) {
+    spots.sort((a, b) => b.pri - a.pri);
+    const s = spots[Math.random() < 0.7 ? 0 : Math.floor(Math.random() * spots.length)];
+    k.dir = s.x >= k.x ? 1 : -1;
+    k.jump = { x0: k.x, y0: k.y, x1: s.x, y1: s.y, t: 0, surf: true }; k.pose = 'walk';
+    return;
+  }
+  // mama kabı
+  const bowl = S.placed.find(p => p.id === 'mamaKabi');
+  if (bowl && Math.random() < 0.3) { k.tx = bowl.x + bowl.w + 6; k.ty = bowl.y; }
+  else { k.tx = 20 + Math.random() * (W - 80); k.ty = FLOOR_MIN + 8 + Math.random() * (FLOOR_MAX - FLOOR_MIN - 8); }
+  k.pose = 'walk';
+}
+function catHit(x, y) {
+  const k = S.cat; if (!k) return false;
+  return x > k.x - 11 && x < k.x + 12 && y > k.y - 16 && y < k.y + 1;
+}
+
+// ================================================================ ses
+const AU = { ctx: null };
+function audioInit() {
+  if (AU.ctx) { if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
+  try {
+    const A = new (window.AudioContext || window.webkitAudioContext)();
+    AU.ctx = A;
+    AU.master = A.createGain(); AU.master.gain.value = 0.9; AU.master.connect(A.destination);
+    AU.music = A.createGain(); AU.music.gain.value = SAVE.music ? 0.16 : 0;
+    AU.lp = A.createBiquadFilter(); AU.lp.type = 'lowpass'; AU.lp.frequency.value = 1500;
+    AU.delay = A.createDelay(); AU.delay.delayTime.value = 0.42; AU.fb = A.createGain(); AU.fb.gain.value = 0.28;
+    AU.music.connect(AU.lp); AU.lp.connect(AU.master); AU.lp.connect(AU.delay); AU.delay.connect(AU.fb); AU.fb.connect(AU.delay); AU.delay.connect(AU.master);
+    AU.sfx = A.createGain(); AU.sfx.gain.value = SAVE.sfx ? 0.5 : 0; AU.sfx.connect(AU.master);
+    AU.noise = A.createBuffer(1, A.sampleRate, A.sampleRate);
+    const d = AU.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    AU.next = A.currentTime + 0.1; AU.bar = 0;
+    setInterval(schedule, 200);
+    crackle();
+  } catch (e) { AU.ctx = null; }
+}
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const CHORDS = [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]];
+const PENTA = [72, 74, 76, 79, 81, 84];
+function note(dest, f, t, dur, type, vol, att) {
+  const A = AU.ctx, o = A.createOscillator(), g = A.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + (att || 0.02)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.05);
+}
+function schedule() {
+  const A = AU.ctx; if (!A) return;
+  const beat = 60 / 68;
+  while (AU.next < A.currentTime + 1.2) {
+    const t = AU.next, ch = CHORDS[AU.bar % 4];
+    ch.forEach((m, i) => note(AU.music, mtof(m), t + i * 0.03, beat * 4.2, 'triangle', 0.05, 0.35));
+    note(AU.music, mtof(ch[0] - 12), t, beat * 2, 'sine', 0.09, 0.02);
+    note(AU.music, mtof(ch[0] - 12), t + beat * 2, beat * 2, 'sine', 0.07, 0.02);
+    for (let i = 0; i < 8; i++) if (Math.random() < 0.32) {
+      const m = PENTA[Math.floor(Math.random() * PENTA.length)];
+      note(AU.music, mtof(m), t + i * beat / 2 + (Math.random() * 0.03), beat * 0.9, 'sine', 0.035, 0.01);
+    }
+    AU.next += beat * 4; AU.bar++;
+  }
+}
+function crackle() {
+  const A = AU.ctx; if (!A) return;
+  const src = A.createBufferSource(); src.buffer = AU.noise; src.loop = true;
+  const hp = A.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3000;
+  const g = A.createGain(); g.gain.value = 0.006;
+  src.connect(hp); hp.connect(g); g.connect(AU.music); src.start();
+}
+function noiseHit(t, dur, freq, vol, type) {
+  const A = AU.ctx, s = A.createBufferSource(); s.buffer = AU.noise;
+  const f = A.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = 0.8;
+  const g = A.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(AU.sfx); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+}
+function sfx(kind) {
+  const A = AU.ctx; if (!A || !SAVE.sfx) return;
+  const t = A.currentTime;
+  if (kind === 'open') { noiseHit(t, 0.12, 900, 0.5); noiseHit(t + 0.1, 0.18, 600, 0.4); noiseHit(t + 0.22, 0.1, 1400, 0.25); }
+  else if (kind === 'pick') { note(AU.sfx, 660, t, 0.12, 'sine', 0.25); note(AU.sfx, 990, t + 0.05, 0.1, 'sine', 0.15); }
+  else if (kind === 'place') { note(AU.sfx, 180, t, 0.14, 'sine', 0.45); noiseHit(t, 0.06, 2000, 0.15); }
+  else if (kind === 'best') { note(AU.sfx, 784, t, 0.15, 'triangle', 0.18); note(AU.sfx, 1175, t + 0.07, 0.2, 'triangle', 0.14); }
+  else if (kind === 'no') { note(AU.sfx, 140, t, 0.18, 'square', 0.08); }
+  else if (kind === 'purr') { for (let i = 0; i < 10; i++) noiseHit(t + i * 0.09, 0.08, 120, 0.5, 'lowpass'); }
+  else if (kind === 'done') { [60, 64, 67, 72, 76].forEach((m, i) => note(AU.sfx, mtof(m + 12), t + i * 0.11, 0.6, 'triangle', 0.16)); }
+}
+function setMusic(on) { SAVE.music = on; persist(); if (AU.music) AU.music.gain.setTargetAtTime(on ? 0.16 : 0, AU.ctx.currentTime, 0.3); }
+function setSfx(on) { SAVE.sfx = on; persist(); if (AU.sfx) AU.sfx.gain.value = on ? 0.5 : 0; }
+
+// ================================================================ etkileşim
+function toLocal(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H, inside: e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom };
+}
+function itemAt(x, y) {
+  // üstte çizilenden alttakine
+  const order = [];
+  S.placed.filter(p => p.kind === 'floor' && p.def.flat).forEach(p => order.push(p));
+  S.placed.filter(p => p.kind === 'wall' || p.kind === 'board').forEach(p => order.push(p));
+  S.placed.filter(p => p.kind === 'line').forEach(p => order.push(p));
+  S.placed.filter(p => p.kind === 'floor' && !p.def.flat).sort((a, b) => a.y - b.y).forEach(p => order.push(p));
+  for (let i = order.length - 1; i >= 0; i--) {
+    const p = order[i], lx = Math.floor(x - p.x), ly = Math.floor(y - (p.y - p.h));
+    if (lx < 0 || ly < 0 || lx >= p.w || ly >= p.h) continue;
+    const ax = p.flip ? p.w - 1 - lx : lx;
+    if (p.sp.alpha(ax, ly) || p.w * p.h < 60) return p;
+  }
+  return null;
+}
+function boxAt(x, y) {
+  for (let i = S.boxes.length - 1; i >= 0; i--) { const b = S.boxes[i]; if (!b.opened && x >= b.x && x <= b.x + b.w && y >= b.y - b.h && y <= b.y) return b; }
+  return null;
+}
+function startDrag(inst, from, m, e, ox, oy) {
+  S.drag = { inst, from, mx: m.x, my: m.y, ox, oy, over: m.inside, sx: e.clientX, sy: e.clientY, moved: false, prev: from === 'placed' ? { x: inst.x, y: inst.y, kind: inst.kind, type: inst.type, sid: inst.sid } : null };
+  if (from === 'placed') S.placed = S.placed.filter(p => p !== inst);
+  else S.tray = S.tray.filter(p => p !== inst);
+  sfx('pick');
+  ui.tray(); ui.tip(null);
+  document.body.classList.add('dragging');
+}
+function endDrag(e) {
+  const d = S.drag; if (!d) return;
+  S.drag = null; document.body.classList.remove('dragging');
+  const m = toLocal(e);
+  const r = m.inside ? tryPlace(d.inst, m.x + d.ox, m.y + d.oy) : { ok: false };
+  if (!d.moved && d.from === 'placed') {
+    // tıklama: yerinde bırak, anısını göster
+    Object.assign(d.inst, d.prev); S.placed.push(d.inst); ui.story(d.inst, true); return;
+  }
+  if (r.ok) {
+    Object.assign(d.inst, { x: r.x, y: r.y, kind: r.kind, type: r.type, sid: r.sid || null });
+    S.placed.push(d.inst);
+    sfx('place'); if (r.best) { sfx('best'); burst(r.x + d.inst.w / 2, r.y - d.inst.h, 'spark', 6); }
+    if (!S.seen[d.inst.id + S.L.key]) { S.seen[d.inst.id + S.L.key] = 1; }
+  } else if (d.from === 'placed' && m.inside) {
+    Object.assign(d.inst, d.prev); S.placed.push(d.inst); sfx('no');
+  } else {
+    S.tray.unshift(d.inst); if (m.inside) sfx('no');
+  }
+  ui.tray(); ui.progress(); saveCur(); checkDone();
+}
+function openBox(b) {
+  if (S.tray.length) { ui.toast('Önce elindeki kutuyu boşalt: ' + S.trayBox); sfx('no'); return; }
+  b.opened = true; S.trayBox = b.label;
+  sfx('open'); burst(b.x + b.w / 2, b.y - b.h, 'dust', 12);
+  b.items.forEach(id => S.tray.push(makeInst(id)));
+  ui.tray(); ui.progress(); saveCur();
+}
+function petCat() {
+  sfx('purr'); burst(S.cat.x, S.cat.y - 16, 'heart', 4);
+  if (S.cat.pose === 'walk') { S.cat.pose = 'sit'; S.cat.t = 3; }
+  ui.toast(S.L.catOld ? 'Simit yavaşça gözlerini kırpıyor.' : 'Simit mırlıyor.');
+}
+function checkDone() {
+  if (S.done) return;
+  const total = totalItems();
+  if (S.placed.length === total && S.tray.length === 0 && S.boxes.every(b => b.opened)) {
+    S.done = true;
+    setTimeout(() => { sfx('done'); ui.complete(); }, 700);
+  }
+}
+function misplaced() { return S.placed.filter(p => !isBest(p, p)); }
+
+cv.addEventListener('pointerdown', e => {
+  audioInit();
+  if (S.photo) { ui.photo(false); return; }
+  if (ui.modalOpen()) return;
+  const m = toLocal(e);
+  if (e.button === 2) return;
+  const it = itemAt(m.x, m.y);
+  if (it) { e.preventDefault(); startDrag(it, 'placed', m, e, it.x + it.w / 2 - m.x, it.y - m.y); return; }
+  const b = boxAt(m.x, m.y);
+  if (b) { openBox(b); return; }
+  if (catHit(m.x, m.y)) { petCat(); return; }
+});
+window.addEventListener('pointermove', e => {
+  const m = toLocal(e);
+  S.mouse = m;
+  const d = S.drag;
+  if (d) {
+    d.mx = m.x; d.my = m.y; d.over = m.inside;
+    if (Math.abs(e.clientX - d.sx) + Math.abs(e.clientY - d.sy) > 4) d.moved = true;
+    return;
+  }
+  if (!m.inside || ui.modalOpen()) { S.hover = null; ui.tip(null); cv.style.cursor = ''; return; }
+  const it = itemAt(m.x, m.y);
+  S.hover = it ? { item: it } : null;
+  const b = it ? null : boxAt(m.x, m.y);
+  cv.style.cursor = it ? 'grab' : (b || catHit(m.x, m.y)) ? 'pointer' : '';
+  ui.tip(it ? it.def.name : b ? 'Kutu: ' + b.label : catHit(m.x, m.y) ? 'Simit' : null, e);
+});
+window.addEventListener('pointerup', e => { if (S.drag) endDrag(e); });
+window.addEventListener('pointercancel', e => { if (S.drag) endDrag(e); });
+cv.addEventListener('contextmenu', e => { e.preventDefault(); if (S.drag) { S.drag.inst.flip = !S.drag.inst.flip; S.drag.moved = true; } });
+cv.addEventListener('dblclick', e => {
+  const m = toLocal(e); const it = itemAt(m.x, m.y);
+  if (it) { it.flip = !it.flip; saveCur(); }
+});
+window.addEventListener('keydown', e => {
+  if (e.key === 'f' || e.key === 'F') { if (S.drag) S.drag.inst.flip = !S.drag.inst.flip; }
+  else if (e.key === 'Escape') { if (S.photo) ui.photo(false); else if (S.drag) { const d = S.drag; S.drag = null; document.body.classList.remove('dragging'); if (d.prev) { Object.assign(d.inst, d.prev); S.placed.push(d.inst); } else S.tray.unshift(d.inst); ui.tray(); } else ui.closeModal(); }
+  else if (e.key === 'p' || e.key === 'P') { if (!ui.modalOpen()) ui.photo(!S.photo); }
+});
+
+// ================================================================ döngü
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; S.t += dt;
+  if (S.L) { stepCat(dt); stepParts(dt); render(ctx, true); }
+  requestAnimationFrame(frame);
+}
+
+// ================================================================ fotoğraf
+function snapshot(scale) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const cx = c.getContext('2d'); render(cx, false);
+  const o = document.createElement('canvas'); o.width = W * scale; o.height = H * scale;
+  const oc = o.getContext('2d'); oc.imageSmoothingEnabled = false; oc.drawImage(c, 0, 0, W * scale, H * scale);
+  return o.toDataURL('image/png');
+}
+
+// ================================================================ test yardımcısı (çözücü)
+window.__dev = {
+  S,
+  solve(max) {
+    let n = 0;
+    for (;;) {
+      if (!S.tray.length) { const b = S.boxes.find(x => !x.opened); if (!b) break; openBox(b); }
+      const inst = S.tray[0]; if (!inst) break;
+      const spot = this.find(inst);
+      if (!spot) return { stuck: inst.id };
+      S.tray.shift(); Object.assign(inst, { x: spot.x, y: spot.y, kind: spot.kind, type: spot.type, sid: spot.sid || null }); S.placed.push(inst);
+      if (max && ++n >= max) break;
+    }
+    ui.tray(); ui.progress(); saveCur(); checkDone();
+    return { ok: true, misplaced: misplaced().map(p => p.id) };
+  },
+  find(inst) {
+    const cands = [];
+    S.surfaces.forEach(s => { for (let x = s.x1; x <= s.x2 - inst.w; x += 2) cands.push([x + inst.w / 2, s.y]); });
+    S.zones.forEach(z => { for (let y = z.y + inst.h; y <= z.y + z.h; y += 3) for (let x = z.x; x <= z.x + z.w - inst.w; x += 3) cands.push([x + inst.w / 2, y]); });
+    for (let y = WALL.y + inst.h; y < FY - 2; y += 4) for (let x = 6; x < W - inst.w; x += 4) cands.push([x + inst.w / 2, y]);
+    for (let y = FLOOR_MIN; y <= FLOOR_MAX; y += 6) for (let x = 6; x < W - 120; x += 5) cands.push([x + inst.w / 2, y]);
+    let ok = null;
+    for (const c of cands) { const r = tryPlace(inst, c[0], c[1]); if (r.ok && r.best && r.x === Math.round(c[0] - inst.w / 2)) return r; if (r.ok && !ok) ok = r; }
+    return ok;
+  }
+};
+
+// ================================================================ arayüz
+const $ = s => document.querySelector(s);
+const ui = (() => {
+  const el = {
+    year: $('#lvYear'), place: $('#lvPlace'), pfill: $('#pfill'), ptext: $('#ptext'),
+    trayLabel: $('#trayLabel'), trayItems: $('#trayItems'), toast: $('#toast'), tip: $('#tip'),
+    modal: $('#modal'), card: $('#card'), stage: $('#stage'), app: $('#app')
+  };
+  let toastT = 0;
+  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  function fit() {
+    const st = el.stage.getBoundingClientRect();
+    const s = Math.max(0.5, Math.min((st.width - 12) / W, (st.height - 12) / H));
+    const k = s >= 1 ? Math.floor(s * 4) / 4 : s;
+    cv.style.width = Math.round(W * k) + 'px'; cv.style.height = Math.round(H * k) + 'px';
+  }
+  window.addEventListener('resize', fit);
+
+  function level() {
+    el.year.textContent = S.L.year;
+    el.place.textContent = S.L.place + ' · ' + S.L.room;
+    tray(); progress(); fit();
+  }
+  function progress() {
+    const t = totalItems(), n = S.placed.length;
+    el.pfill.style.width = (n * 100 / t) + '%';
+    el.ptext.textContent = n + ' / ' + t + ' eşya';
+  }
+  function tray() {
+    el.trayItems.innerHTML = '';
+    if (!S.tray.length) {
+      const left = S.boxes.filter(b => !b.opened).length;
+      el.trayLabel.textContent = left ? 'Açılmamış ' + left + ' kutu var' : 'Bütün kutular açıldı';
+      const p = document.createElement('p'); p.className = 'empty';
+      p.textContent = left ? 'Odadaki kutulardan birine tıkla.' : (S.placed.length === totalItems() ? 'Her şey yerleşti.' : '');
+      el.trayItems.appendChild(p);
+      return;
+    }
+    el.trayLabel.textContent = 'Kutu: ' + S.trayBox;
+    S.tray.forEach(inst => {
+      const b = document.createElement('button');
+      b.className = 'tile'; b.type = 'button'; b.setAttribute('aria-label', inst.def.name);
+      const c = document.createElement('canvas');
+      const k = Math.max(1, Math.min(3, Math.floor(40 / Math.max(inst.w, inst.h)) || 1));
+      c.width = inst.w * k; c.height = inst.h * k;
+      const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(inst.sp.c, 0, 0, c.width, c.height);
+      if (Math.max(inst.w, inst.h) * k > 44) { const f = 44 / (Math.max(inst.w, inst.h) * k); c.style.width = c.width * f + 'px'; c.style.height = c.height * f + 'px'; }
+      const s = document.createElement('span'); s.textContent = inst.def.name;
+      b.appendChild(c); b.appendChild(s);
+      b.addEventListener('pointerdown', e => {
+        e.preventDefault(); audioInit();
+        story(inst);
+        startDrag(inst, 'tray', toLocal(e), e, 0, inst.h / 2);
+      });
+      el.trayItems.appendChild(b);
+    });
+  }
+  function toast(html, ms) {
+    el.toast.innerHTML = html; el.toast.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(() => el.toast.classList.remove('on'), ms || 3200);
+  }
+  function story(inst, force) {
+    const key = S.L.key + ':' + inst.id;
+    const txt = S.L.stories && S.L.stories[inst.id];
+    if (!txt) return;
+    if (!force && SAVE.seen[key]) return;
+    SAVE.seen[key] = 1; persist();
+    toast('<b>' + esc(inst.def.name) + '</b><span>' + esc(txt) + '</span>', 6500);
+  }
+  function tip(text, e) {
+    if (!text || !e) { el.tip.classList.remove('on'); return; }
+    el.tip.textContent = text; el.tip.classList.add('on');
+    el.tip.style.left = (e.clientX + 14) + 'px'; el.tip.style.top = (e.clientY + 14) + 'px';
+  }
+
+  // ---------------------------------------------------------------- pencereler
+  function open(html, cls) {
+    el.card.className = 'card ' + (cls || '');
+    el.card.innerHTML = html; el.modal.hidden = false;
+    const f = el.card.querySelector('[data-focus]') || el.card.querySelector('button'); if (f) setTimeout(() => f.focus(), 30);
+  }
+  function closeModal() { if (!el.modal.hidden && !el.card.classList.contains('locked')) el.modal.hidden = true; }
+  function modalOpen() { return !el.modal.hidden; }
+  function starHtml(n) { return '<span class="stars" aria-label="' + n + ' yıldız">' + '★'.repeat(n) + '<i>' + '★'.repeat(2 - n) + '</i></span>'; }
+
+  function menu() {
+    const cards = LEVELS.map((L, i) => {
+      const locked = i >= SAVE.unlocked, st = SAVE.stars[L.key] || 0;
+      const ph = SAVE.photos && SAVE.photos[L.key];
+      return '<button class="lvcard ' + (locked ? 'locked' : '') + '" data-l="' + i + '" ' + (locked ? 'disabled' : '') + '>' +
+        '<div class="ph">' + (ph ? '<img alt="" src="' + ph + '">' : '<div class="box">' + (locked ? 'Kilitli' : 'Henüz açılmadı') + '</div>') + '</div>' +
+        '<div class="cap"><b>' + L.year + '</b> ' + esc(L.place) + '<small>' + esc(L.room) + '</small>' + (st ? starHtml(st) : '') + '</div></button>';
+    }).join('');
+    const cur = SAVE.cur;
+    open(
+      '<h1 class="title">Taşınma Günleri</h1>' +
+      '<p class="lead">Dört ev, dört taşınma. Kutuları aç, eşyaları yerleştir; her eşyanın bir hikâyesi var.</p>' +
+      (cur ? '<button class="primary" data-act="cont" data-focus>Kaldığın yerden devam et · ' + LEVELS[cur.li].year + '</button>' : '') +
+      '<div class="levels">' + cards + '</div>' +
+      '<div class="row settings"><label><input type="checkbox" id="optM" ' + (SAVE.music ? 'checked' : '') + '> Müzik</label>' +
+      '<label><input type="checkbox" id="optS" ' + (SAVE.sfx ? 'checked' : '') + '> Ses efektleri</label>' +
+      '<button class="link" data-act="reset">İlerlemeyi sıfırla</button></div>' +
+      '<p class="help">Eşyayı sürükleyip bırak. Yeşil çizgiler en uygun yerleri gösterir. Sürüklerken <kbd>F</kbd> veya sağ tık eşyayı çevirir; yerleştirilmiş bir eşyaya tıklarsan hikâyesini tekrar okursun. <kbd>P</kbd> fotoğraf modu.</p>',
+      'menu ' + (S.boot ? 'locked' : ''));
+    el.card.querySelectorAll('.lvcard').forEach(b => b.addEventListener('click', () => { audioInit(); start(+b.dataset.l, true); }));
+    const c = el.card.querySelector('[data-act=cont]'); if (c) c.addEventListener('click', () => { audioInit(); start(SAVE.cur.li, false); });
+    $('#optM').addEventListener('change', e => { audioInit(); setMusic(e.target.checked); });
+    $('#optS').addEventListener('change', e => { audioInit(); setSfx(e.target.checked); });
+    const r = el.card.querySelector('[data-act=reset]');
+    r.addEventListener('click', () => {
+      if (r.dataset.sure) { const keep = { music: SAVE.music, sfx: SAVE.sfx }; SAVE = Object.assign({ unlocked: 1, stars: {}, cur: null, seen: {}, photos: {} }, keep); persist(); S.boot = true; buildLevel(0); menu(); }
+      else { r.dataset.sure = 1; r.textContent = 'Emin misin? Tekrar tıkla'; }
+    });
+  }
+  function start(i, fresh) {
+    if (fresh && SAVE.cur && SAVE.cur.key !== LEVELS[i].key) SAVE.cur = null;
+    if (fresh && SAVE.cur && SAVE.cur.key === LEVELS[i].key && SAVE.stars[LEVELS[i].key]) SAVE.cur = null;
+    const resumed = !!(SAVE.cur && SAVE.cur.key === LEVELS[i].key);
+    S.boot = false;
+    buildLevel(i);
+    if (!resumed) { saveCur(); intro(); } else el.modal.hidden = true;
+  }
+  function intro() {
+    const L = S.L;
+    open('<p class="kicker">Taşınma ' + (S.li + 1) + ' / ' + LEVELS.length + '</p><h2 class="year">' + L.year + '</h2>' +
+      '<p class="where">' + esc(L.place) + ' · ' + esc(L.room) + '</p><p class="story">' + esc(L.intro) + '</p>' +
+      '<p class="hint">' + L.boxes.length + ' kutu, ' + totalItems() + ' eşya.</p>' +
+      '<button class="primary" data-focus data-act="go">Kutuları açmaya başla</button>', 'intro');
+    el.card.querySelector('[data-act=go]').addEventListener('click', () => { el.modal.hidden = true; });
+  }
+  function complete() {
+    const L = S.L, mis = misplaced(), stars = mis.length ? 1 : 2;
+    SAVE.stars[L.key] = Math.max(SAVE.stars[L.key] || 0, stars);
+    SAVE.unlocked = Math.max(SAVE.unlocked, Math.min(LEVELS.length, S.li + 2));
+    SAVE.photos = SAVE.photos || {};
+    SAVE.photos[L.key] = snapshot(1);
+    persist();
+    const img = snapshot(3);
+    const last = S.li === LEVELS.length - 1;
+    const misHtml = mis.length ? '<div class="mis"><b>Neredeyse!</b> Şunlar başka yerde daha güzel durur:<ul>' +
+      mis.map(p => '<li>' + esc((L.hints && L.hints[p.id]) || (p.def.name + ': ' + bestTypes(p.id).map(t => PLACE_TR[t]).join(' ya da ') + ' daha uygun.')) + '</li>').join('') +
+      '</ul></div>' : '<p class="perfect">Her şey yerli yerinde.</p>';
+    open('<div class="polaroid"><img alt="Yerleşmiş odanın fotoğrafı" src="' + img + '"><p>' + esc(L.year + ' · ' + L.place) + '</p></div>' +
+      '<p class="hint">Fotoğrafı kaydetmek için üstüne sağ tıkla (telefonda basılı tut).</p>' + starHtml(stars) + '<p class="story">' + esc(L.outro) + '</p>' + misHtml +
+      (last && !mis.length ? '<p class="story end">Son. Dört ev, bir ayı, bir kedi ve sayısız kutu. Oynadığın için teşekkürler.</p>' : '') +
+      '<div class="row">' +
+      (mis.length ? '<button data-act="fix">Düzelt</button>' : '') +
+
+      (last ? '<button class="primary" data-focus data-act="menu">Menüye dön</button>' : '<button class="primary" data-focus data-act="next">Sonraki taşınma</button>') +
+      '</div>', 'done');
+    const q = s => el.card.querySelector(s);
+    if (q('[data-act=fix]')) q('[data-act=fix]').addEventListener('click', () => { el.modal.hidden = true; S.done = false; S.flash = { items: mis, until: S.t + 5 }; });
+    if (q('[data-act=next]')) q('[data-act=next]').addEventListener('click', () => { SAVE.cur = null; start(S.li + 1, true); });
+    if (q('[data-act=menu]')) q('[data-act=menu]').addEventListener('click', () => { SAVE.cur = null; persist(); menu(); });
+  }
+  function photo(on) {
+    S.photo = on; el.app.classList.toggle('photo', on);
+    if (on) toast('Fotoğraf modu: çıkmak için tıkla veya <kbd>Esc</kbd>', 2500);
+    setTimeout(fit, 30);
+  }
+
+  $('#bMenu').addEventListener('click', () => { audioInit(); menu(); });
+  $('#bPhoto').addEventListener('click', () => { audioInit(); photo(true); });
+  $('#bSave').addEventListener('click', () => {
+    photo(false);
+    open('<div class="polaroid"><img alt="Odanın fotoğrafı" src="' + snapshot(3) + '"><p>' + esc(S.L.year + ' · ' + S.L.place) + '</p></div>' +
+      '<p class="hint">Kaydetmek için fotoğrafa sağ tıkla (telefonda basılı tut).</p><div class="row" style="justify-content:center"><button class="primary" data-focus data-act="ok">Tamam</button></div>', 'done');
+    el.card.querySelector('[data-act=ok]').addEventListener('click', () => { el.modal.hidden = true; });
+  });
+  $('#bMusic').addEventListener('click', () => { audioInit(); setMusic(!SAVE.music); syncBtns(); });
+  function syncBtns() { $('#bMusic').setAttribute('aria-pressed', SAVE.music ? 'true' : 'false'); }
+  el.modal.addEventListener('click', e => { if (e.target === el.modal) closeModal(); });
+  syncBtns();
+  return { level, progress, tray, toast, story, tip, menu, intro, complete, photo, modalOpen, closeModal, fit };
+})();
+
+// başlat
+S.boot = true;
+buildLevel(SAVE.cur && LEVELS[SAVE.cur.li] ? SAVE.cur.li : 0);
+ui.menu();
+ui.fit();
+requestAnimationFrame(frame);
+
+</script>
+</body>
+</html>
