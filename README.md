@@ -1,42 +1,44 @@
-# 📦 Taşınma Günleri
+# 📦 Moving Days (Taşınma Günleri)
 
-Kutulardan eşyaları çıkarıp odaya yerleştirdiğin, sakin bir piksel oyunu. Her bölüm başka bir yılda ve başka bir evde geçiyor. Eşyalar da bir hayatın hikâyesini anlatıyor: çocukluk odası, yurt odası, ilk ev ve sonunda “bizim ev”.
+A calm pixel game where you take things out of boxes and place them in a room. Each level is in a different year and a different home. The things tell the story of a life: a childhood room, a dorm room, a first home, and finally "our home".
 
-### ▶ [Tarayıcıda oyna](https://hqpe.github.io/ai-projects-tasinma-gunleri/)
+### ▶ [Play in your browser](https://hqpe.github.io/ai-projects-tasinma-gunleri/)
 
-Hiçbir şey indirmeden yukarıdaki linkten oynayabilirsin. İstersen **`index.html`** dosyasını indirip çift tıkla; internet olmadan da çalışır.
+> The game text is in Turkish.
+
+You can play from the link above without downloading anything. You can also download **`index.html`** and double-click it; it works without internet.
 
 ![2026 · Urla](docs/urla-2026.png)
 
-## Bölümler
+## Levels
 
-| Yıl | Yer | Oda | Saat |
+| Year | Place | Room | Time |
 |---|---|---|---|
-| 2012 | İzmir, Karşıyaka | İlk kendi odam | gündüz |
-| 2017 | Ankara, Beytepe | Yurt odası | akşam |
-| 2021 | İstanbul, Kadıköy | İlk evim (Simit ile tanışma) | gündüz |
-| 2026 | İzmir, Urla | Bizim ev | gece |
+| 2012 | İzmir, Karşıyaka | My first own room | day |
+| 2017 | Ankara, Beytepe | Dorm room | evening |
+| 2021 | İstanbul, Kadıköy | My first home (meeting Simit the cat) | day |
+| 2026 | İzmir, Urla | Our home | night |
 
-## Nasıl oynanır?
+## How to play
 
-- Odadaki bir **kutuya tıkla**; içindekiler alttaki tepsiye gelir.
-- Eşyayı **sürükleyip bırak**. Sürüklerken uygun yerler kesik çizgiyle görünür; **yeşil** olanlar en uygun yerlerdir.
-- Eşyalar raflara, masaya, yatağa, pencere önüne, duvara, mantar panoya ya da yere oturur. Posterler sadece duvara, bitkiler ve büyük eşyalar yere gider.
-- Sürüklerken **F** veya sağ tık eşyayı çevirir. Yerleştirilmiş bir eşyaya çift tıklamak da çevirir.
-- Bir eşyayı ilk kez eline aldığında **hikâyesi** görünür. Yerleştirilmiş bir eşyaya tıklarsan tekrar okursun.
-- Her şey yerleşince odanın **fotoğrafı** çekilir. Her şey en uygun yerindeyse iki yıldız alırsın.
-- Kedi Simit odada dolaşır; ona tıklarsan mırlar. Kanepeye, yatağa ya da kedi yatağına kıvrılıp uyur.
-- **P** fotoğraf modu. İlerleme tarayıcıda otomatik kaydedilir.
+- **Click a box** in the room; the things inside go to the tray at the bottom.
+- **Drag and drop** a thing. While you drag, dashed lines show where it fits; the **green** ones are the best places.
+- Things go on shelves, the desk, the bed, the windowsill, the wall, the cork board or the floor. Posters go only on the wall; plants and big things go on the floor.
+- While dragging, press **F** or right-click to turn a thing around. Double-clicking a placed thing also turns it.
+- When you pick up a thing for the first time, you see its **story**. Click a placed thing to read it again.
+- When everything is in place, the game takes a **photo** of the room. If everything is in its best place, you get two stars.
+- Simit the cat walks around the room; click it and it purrs. It curls up and sleeps on the sofa, the bed or the cat bed.
+- **P** is photo mode. Your progress is saved in the browser automatically.
 
-## Ayrıntılar
+## Details
 
-- Bütün çizimler kodla üretilir; dışarıdan resim dosyası yoktur.
-- Gece ve akşam bölümlerinde oda karanlıktır; yerleştirdiğin lambalar (gece lambası, masa lambası, ayaklı lamba) ışık saçar.
-- Müzik de kodla üretilir: Web Audio ile yumuşak bir lo-fi döngüsü ve hafif plak cızırtısı. Menüden kapatılabilir.
-- Telefon ve dokunmatik ekranda da oynanır.
+- All drawings are made with code; there are no image files.
+- In the night and evening levels the room is dark; the lamps you place (night lamp, desk lamp, floor lamp) give light.
+- The music is made with code too: a soft lo-fi loop with Web Audio and a light vinyl crackle. You can turn it off in the menu.
+- You can also play on phones and touch screens.
 
 <details>
-<summary>Diğer bölümlerden görüntüler</summary>
+<summary>Pictures from other levels</summary>
 
 ![2012 · İzmir](docs/izmir-2012.png)
 
@@ -44,6 +46,6 @@ Hiçbir şey indirmeden yukarıdaki linkten oynayabilirsin. İstersen **`index.h
 
 </details>
 
-## Lisans
+## License
 
 MIT
